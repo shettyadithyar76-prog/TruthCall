@@ -13,7 +13,7 @@ An open-source (AGPL-3.0), privacy-first caller ID and spam protection platform.
 ## Quick Start
 
 ```bash
-docker compose up -d postgres redis
+docker compose up -d postgres
 cp .env.example .env
 pnpm install
 pnpm db:migrate
