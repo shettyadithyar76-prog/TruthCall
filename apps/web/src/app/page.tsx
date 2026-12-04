@@ -119,27 +119,27 @@ export default function LookupPage() {
 
   return (
     <div className="space-y-8">
-      <section className="tc-card overflow-hidden bg-gradient-to-b from-[#eef5ff] via-white to-white p-8 sm:p-10">
+      <section className="tc-card overflow-hidden bg-gradient-to-b from-[var(--tc-hero-from)] via-[var(--tc-surface)] to-[var(--tc-surface)] p-8 sm:p-10">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0087FF]/10 px-3 py-1 text-xs font-semibold text-[#0070D6]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0087FF]/12 px-3 py-1 text-xs font-semibold text-[#0087FF] dark:text-[#38bdf8]">
             <ShieldCheck className="h-3.5 w-3.5" /> Open-Source Caller ID
           </span>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#0d253d] sm:text-4xl">
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-[var(--tc-ink)] sm:text-4xl">
             Know who’s calling before you pick up
           </h1>
-          <p className="mt-3 text-base text-[#425466]">
+          <p className="mt-3 text-base text-[var(--tc-ink-2)]">
             Look up any phone number for opt-in verified caller names and real-time community spam scores—with zero address-book scraping.
           </p>
 
           <form
             onSubmit={handleLookup}
-            className="mt-7 flex flex-col gap-2.5 rounded-2xl border border-[#d6e2f0] bg-white p-2 shadow-sm sm:flex-row sm:items-center"
+            className="mt-7 flex flex-col gap-2.5 rounded-2xl border border-[var(--tc-border)] bg-[var(--tc-surface)] p-2 shadow-sm sm:flex-row sm:items-center"
           >
             <select
               value={country}
               onChange={(e) => setCountry(e.target.value)}
               aria-label="Default Country"
-              className="rounded-xl bg-[#f6f9fc] px-3 py-3 text-sm font-medium text-[#0d253d] focus:outline-none"
+              className="rounded-xl bg-[var(--tc-surface-soft)] px-3 py-3 text-sm font-medium text-[var(--tc-ink)] focus:outline-none"
             >
               <option value="US">US (+1)</option>
               <option value="IN">IN (+91)</option>
@@ -148,13 +148,13 @@ export default function LookupPage() {
               <option value="AU">AU (+61)</option>
             </select>
             <div className="flex flex-1 items-center gap-2 px-2">
-              <Phone className="h-4 w-4 shrink-0 text-[#697386]" />
+              <Phone className="h-4 w-4 shrink-0 text-[var(--tc-ink-muted)]" />
               <input
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Search phone number (e.g. +1 415 555 2671)"
-                className="tabular-nums w-full bg-transparent py-2.5 text-sm text-[#0d253d] placeholder:text-[#8792a2] focus:outline-none"
+                className="tabular-nums w-full bg-transparent py-2.5 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)] focus:outline-none"
                 required
               />
             </div>
@@ -168,26 +168,26 @@ export default function LookupPage() {
             </button>
           </form>
 
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-[#697386]">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-[var(--tc-ink-muted)]">
             <span>Try:</span>
             <button
               type="button"
               onClick={() => handleQuickTry("+1 415 555 2671")}
-              className="tabular-nums rounded-full border border-[#e3e8ee] bg-white px-3 py-1 font-medium text-[#0d253d] hover:border-[#0087FF] hover:text-[#0087FF] transition-colors"
+              className="tabular-nums rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface)] px-3 py-1 font-medium text-[var(--tc-ink)] hover:border-[#0087FF] hover:text-[#0087FF] transition-colors"
             >
               +1 415 555 2671
             </button>
             <button
               type="button"
               onClick={() => handleQuickTry("+1 800 555 0199")}
-              className="tabular-nums rounded-full border border-[#e3e8ee] bg-white px-3 py-1 font-medium text-[#0d253d] hover:border-[#e11d48] hover:text-[#e11d48] transition-colors"
+              className="tabular-nums rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface)] px-3 py-1 font-medium text-[var(--tc-ink)] hover:border-[#e11d48] hover:text-[#e11d48] transition-colors"
             >
               +1 800 555 0199
             </button>
           </div>
 
           {error && (
-            <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
+            <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-950/40 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">
               {error}
             </p>
           )}
@@ -202,34 +202,34 @@ export default function LookupPage() {
                 AD
               </div>
               <div>
-                <p className="flex items-center gap-1.5 font-semibold text-[#0d253d]">
+                <p className="flex items-center gap-1.5 font-semibold text-[var(--tc-ink)]">
                   Verified Caller <BadgeCheck className="h-4 w-4 text-[#0087FF]" />
                 </p>
-                <p className="tabular-nums text-xs text-[#697386]">+1 415 555 2671 • US</p>
+                <p className="tabular-nums text-xs text-[var(--tc-ink-muted)]">+1 415 555 2671 • US</p>
               </div>
-              <span className="ml-auto rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+              <span className="ml-auto rounded-full bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                 Safe • 0/100
               </span>
             </div>
-            <p className="mt-4 text-sm text-[#425466]">
+            <p className="mt-4 text-sm text-[var(--tc-ink-2)]">
               Numbers claimed via OTP show verified names and business categories, with instant unlist controls.
             </p>
           </div>
 
           <div className="tc-card tc-card-interactive p-6">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400">
                 <ShieldAlert className="h-6 w-6" />
               </div>
               <div>
-                <p className="font-semibold text-[#0d253d]">Community Spam Alert</p>
-                <p className="tabular-nums text-xs text-[#697386]">+1 800 555 0199 • US</p>
+                <p className="font-semibold text-[var(--tc-ink)]">Community Spam Alert</p>
+                <p className="tabular-nums text-xs text-[var(--tc-ink-muted)]">+1 800 555 0199 • US</p>
               </div>
-              <span className="ml-auto rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700">
+              <span className="ml-auto rounded-full bg-rose-50 dark:bg-rose-500/15 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-300">
                 Scam • 84/100
               </span>
             </div>
-            <p className="mt-4 text-sm text-[#425466]">
+            <p className="mt-4 text-sm text-[var(--tc-ink-2)]">
               Trust-weighted reports with 30-day time decay surface active robocalls and scams while fading stale noise.
             </p>
           </div>
@@ -241,10 +241,10 @@ export default function LookupPage() {
               <div
                 className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-lg font-bold ${
                   isHighSpam
-                    ? "bg-rose-100 text-rose-700"
+                    ? "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
                     : isCaution
-                    ? "bg-amber-100 text-amber-700"
-                    : "bg-[#0087FF]/12 text-[#0087FF]"
+                    ? "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
+                    : "bg-[#0087FF]/12 text-[#0087FF] dark:text-[#38bdf8]"
                 }`}
               >
                 {result.unlisted ? (
@@ -257,10 +257,10 @@ export default function LookupPage() {
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="tabular-nums text-xs font-medium uppercase tracking-wider text-[#697386]">
+                <p className="tabular-nums text-xs font-medium uppercase tracking-wider text-[var(--tc-ink-muted)]">
                   {result.country ?? "INTL"} • {result.e164}
                 </p>
-                <h2 className="mt-0.5 flex items-center gap-1.5 text-2xl font-bold text-[#0d253d]">
+                <h2 className="mt-0.5 flex items-center gap-1.5 text-2xl font-bold text-[var(--tc-ink)]">
                   {result.unlisted ? (
                     "Unlisted Number"
                   ) : (
@@ -271,25 +271,25 @@ export default function LookupPage() {
                   )}
                 </h2>
                 {result.isBusiness && result.businessCategory && (
-                  <span className="mt-1.5 inline-block rounded-full bg-[#eef4fa] px-2.5 py-0.5 text-xs font-medium text-[#0070D6]">
+                  <span className="mt-1.5 inline-block rounded-full bg-[#0087FF]/12 px-2.5 py-0.5 text-xs font-medium text-[#0087FF] dark:text-[#38bdf8]">
                     {result.businessCategory}
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#f6f9fc] p-4 space-y-2">
+            <div className="rounded-xl bg-[var(--tc-surface-soft)] p-4 space-y-2">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-medium text-[#425466]">Community Spam Score</span>
+                <span className="font-medium text-[var(--tc-ink-2)]">Community Spam Score</span>
                 <span
                   className={`tabular-nums font-bold ${
-                    isHighSpam ? "text-rose-600" : isCaution ? "text-amber-600" : "text-emerald-600"
+                    isHighSpam ? "text-rose-600 dark:text-rose-400" : isCaution ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
                   }`}
                 >
                   {result.spamScore} / 100
                 </span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#e3e8ee]">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--tc-border)]">
                 <div
                   className={`h-full rounded-full transition-all ${
                     isHighSpam ? "bg-rose-500" : isCaution ? "bg-amber-500" : "bg-emerald-500"
@@ -297,10 +297,10 @@ export default function LookupPage() {
                   style={{ width: `${Math.max(4, result.spamScore)}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-xs text-[#697386]">
+              <div className="flex items-center justify-between text-xs text-[var(--tc-ink-muted)]">
                 <span className="tabular-nums">{result.reportCount} community reports</span>
                 {result.topCategory && (
-                  <span className="rounded-md bg-white px-2 py-0.5 font-medium text-[#0d253d] border border-[#e3e8ee]">
+                  <span className="rounded-md bg-[var(--tc-surface)] px-2 py-0.5 font-medium text-[var(--tc-ink)] border border-[var(--tc-border)]">
                     {result.topCategory.replace("_", " ")}
                   </span>
                 )}
@@ -310,22 +310,22 @@ export default function LookupPage() {
             <button
               type="button"
               onClick={handleBlockNumber}
-              className="tc-btn inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#e3e8ee] bg-white py-2.5 text-sm font-semibold text-[#0d253d] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 transition-colors"
+              className="tc-btn inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface)] py-2.5 text-sm font-semibold text-[var(--tc-ink)] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 transition-colors"
             >
               <Ban className="h-4 w-4" /> Block This Number
             </button>
           </div>
 
           <form onSubmit={handleReport} className="tc-card p-6 space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-bold text-[#0d253d]">
-              <Flag className="h-4 w-4 text-rose-600" /> Report Spam or Scam
+            <h3 className="flex items-center gap-2 text-lg font-bold text-[var(--tc-ink)]">
+              <Flag className="h-4 w-4 text-rose-600 dark:text-rose-400" /> Report Spam or Scam
             </h3>
             <div>
-              <label className="block text-xs font-semibold text-[#425466]">Category</label>
+              <label className="block text-xs font-semibold text-[var(--tc-ink-2)]">Category</label>
               <select
                 value={reportCategory}
                 onChange={(e) => setReportCategory(e.target.value as SpamCategory)}
-                className="mt-1.5 w-full rounded-xl border border-[#e3e8ee] bg-[#f6f9fc] px-3 py-2.5 text-sm text-[#0d253d] focus:border-[#0087FF] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2.5 text-sm text-[var(--tc-ink)] focus:border-[#0087FF] focus:outline-none"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -335,14 +335,14 @@ export default function LookupPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#425466]">Comment (optional)</label>
+              <label className="block text-xs font-semibold text-[var(--tc-ink-2)]">Comment (optional)</label>
               <textarea
                 value={reportComment}
                 onChange={(e) => setReportComment(e.target.value)}
                 maxLength={280}
                 rows={3}
                 placeholder="Briefly describe the call..."
-                className="mt-1.5 w-full rounded-xl border border-[#e3e8ee] bg-[#f6f9fc] px-3 py-2 text-sm text-[#0d253d] placeholder:text-[#8792a2] focus:border-[#0087FF] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)] focus:border-[#0087FF] focus:outline-none"
               />
             </div>
             <button
@@ -352,7 +352,7 @@ export default function LookupPage() {
               Submit Spam Report
             </button>
             {actionStatus && (
-              <p className="rounded-lg bg-[#eef5ff] px-3 py-2 text-xs font-medium text-[#0070D6]">
+              <p className="rounded-lg bg-[#0087FF]/12 px-3 py-2 text-xs font-medium text-[#0087FF] dark:text-[#38bdf8]">
                 {actionStatus}
               </p>
             )}

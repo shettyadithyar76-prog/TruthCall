@@ -1,12 +1,34 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   color-scheme: light;
+  --tc-bg: #f6f9fc;
+  --tc-surface: #ffffff;
+  --tc-surface-soft: #f1f5f9;
+  --tc-hero-from: #eef5ff;
+  --tc-border: #e3e8ee;
+  --tc-ink: #0d253d;
+  --tc-ink-2: #425466;
+  --tc-ink-muted: #697386;
+}
+
+html.dark {
+  color-scheme: dark;
+  --tc-bg: #090d16;
+  --tc-surface: #0f172a;
+  --tc-surface-soft: #162033;
+  --tc-hero-from: #0d1b30;
+  --tc-border: #1e293b;
+  --tc-ink: #f8fafc;
+  --tc-ink-2: #cbd5e1;
+  --tc-ink-muted: #94a3b8;
 }
 
 body {
-  background-color: #f6f9fc;
-  color: #0d253d;
+  background-color: var(--tc-bg);
+  color: var(--tc-ink);
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -15,16 +37,24 @@ body {
 }
 
 .tc-card {
-  background-color: #ffffff;
-  border: 1px solid #e3e8ee;
+  background-color: var(--tc-surface);
+  border: 1px solid var(--tc-border);
   border-radius: 1rem;
   box-shadow: 0 2px 8px rgba(13, 37, 61, 0.04);
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
+html.dark .tc-card {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
 .tc-card-interactive:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(13, 37, 61, 0.08);
+}
+
+html.dark .tc-card-interactive:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
 .tc-btn:active {

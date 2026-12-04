@@ -53,8 +53,8 @@ export default function LoginPage() {
           <ShieldCheck className="h-5 w-5" />
         </span>
         <div>
-          <h1 className="text-xl font-bold text-[#0d253d]">Sign in with Phone OTP</h1>
-          <p className="text-xs text-[#697386]">Claim your Caller ID profile or manage your blocklist</p>
+          <h1 className="text-xl font-bold text-[var(--tc-ink)]">Sign in with Phone OTP</h1>
+          <p className="text-xs text-[var(--tc-ink-muted)]">Claim your Caller ID profile or manage your blocklist</p>
         </div>
       </div>
 
@@ -65,7 +65,7 @@ export default function LoginPage() {
               value={country}
               onChange={(e) => setCountry(e.target.value)}
               aria-label="Country"
-              className="rounded-xl border border-[#e3e8ee] bg-[#f6f9fc] px-3 py-3 text-sm font-medium text-[#0d253d]"
+              className="rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-3 text-sm font-medium text-[var(--tc-ink)]"
             >
               <option value="US">US (+1)</option>
               <option value="IN">IN (+91)</option>
@@ -78,7 +78,7 @@ export default function LoginPage() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+1 415 555 2671"
-              className="tabular-nums flex-1 rounded-xl border border-[#e3e8ee] bg-[#f6f9fc] px-4 py-3 text-sm text-[#0d253d] focus:border-[#0087FF] focus:outline-none"
+              className="tabular-nums flex-1 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-3 text-sm text-[var(--tc-ink)] focus:border-[#0087FF] focus:outline-none"
               required
             />
           </div>
@@ -91,8 +91,8 @@ export default function LoginPage() {
         </form>
       ) : (
         <form onSubmit={verifyOtp} className="mt-6 space-y-4">
-          <p className="tabular-nums text-xs font-medium text-[#425466]">
-            Verifying <span className="font-semibold text-[#0d253d]">{phone}</span>
+          <p className="tabular-nums text-xs font-medium text-[var(--tc-ink-2)]">
+            Verifying <span className="font-semibold text-[var(--tc-ink)]">{phone}</span>
           </p>
           <input
             type="text"
@@ -100,7 +100,7 @@ export default function LoginPage() {
             onChange={(e) => setCode(e.target.value)}
             placeholder="6-digit OTP code"
             maxLength={6}
-            className="tabular-nums w-full rounded-xl border border-[#e3e8ee] bg-[#f6f9fc] px-4 py-3 text-center text-lg font-semibold tracking-widest text-[#0d253d] focus:border-[#0087FF] focus:outline-none"
+            className="tabular-nums w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-3 text-center text-lg font-semibold tracking-widest text-[var(--tc-ink)] focus:border-[#0087FF] focus:outline-none"
             required
           />
           <button
@@ -116,7 +116,7 @@ export default function LoginPage() {
               setCode("");
               setError(null);
             }}
-            className="inline-flex w-full items-center justify-center gap-1.5 text-xs font-medium text-[#697386] hover:text-[#0d253d]"
+            className="inline-flex w-full items-center justify-center gap-1.5 text-xs font-medium text-[var(--tc-ink-muted)] hover:text-[var(--tc-ink)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Change phone number
           </button>
@@ -124,12 +124,12 @@ export default function LoginPage() {
       )}
 
       {message && (
-        <p className="mt-4 rounded-xl bg-[#eef5ff] px-3.5 py-2.5 text-xs font-medium text-[#0070D6]">
+        <p className="mt-4 rounded-xl bg-[#0087FF]/12 px-3.5 py-2.5 text-xs font-medium text-[#0087FF] dark:text-[#38bdf8]">
           {message}
         </p>
       )}
       {error && (
-        <p className="mt-4 rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+        <p className="mt-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300">
           {error}
         </p>
       )}

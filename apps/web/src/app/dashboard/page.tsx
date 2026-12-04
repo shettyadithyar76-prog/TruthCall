@@ -160,8 +160,8 @@ export default function DashboardPage() {
   if (!hasToken) {
     return (
       <div className="tc-card mx-auto max-w-md p-8 text-center">
-        <h1 className="text-xl font-bold text-[#0d253d]">Sign in required</h1>
-        <p className="mt-2 text-sm text-[#425466]">
+        <h1 className="text-xl font-bold text-[var(--tc-ink)]">Sign in required</h1>
+        <p className="mt-2 text-sm text-[var(--tc-ink-2)]">
           Authenticate with your phone number to manage your Caller ID profile, blocklist, and API keys.
         </p>
         <Link
@@ -178,22 +178,22 @@ export default function DashboardPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#0d253d]">TruthCall Dashboard</h1>
-          <p className="tabular-nums text-sm text-[#697386]">Signed in as {phoneE164}</p>
+          <h1 className="text-2xl font-bold text-[var(--tc-ink)]">TruthCall Dashboard</h1>
+          <p className="tabular-nums text-sm text-[var(--tc-ink-muted)]">Signed in as {phoneE164}</p>
         </div>
         <button
           onClick={() => {
             setStoredToken(null);
             setHasToken(false);
           }}
-          className="tc-btn inline-flex items-center gap-1.5 rounded-xl border border-[#e3e8ee] bg-white px-3.5 py-2 text-xs font-semibold text-[#425466] hover:text-[#0d253d]"
+          className="tc-btn inline-flex items-center gap-1.5 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--tc-ink-2)] hover:text-[var(--tc-ink)]"
         >
           <LogOut className="h-3.5 w-3.5" /> Sign Out
         </button>
       </div>
 
       {status && (
-        <div className="rounded-xl border border-[#0087FF]/25 bg-[#eef5ff] px-4 py-2.5 text-sm font-medium text-[#0070D6]">
+        <div className="rounded-xl border border-[#0087FF]/25 bg-[#0087FF]/12 px-4 py-2.5 text-sm font-medium text-[#0087FF] dark:text-[#38bdf8]">
           {status}
         </div>
       )}
@@ -201,13 +201,13 @@ export default function DashboardPage() {
       <div className="grid gap-6 md:grid-cols-2">
         <form onSubmit={saveProfile} className="tc-card p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-[#0d253d]">Opt-In Caller ID Profile</h2>
+            <h2 className="text-lg font-bold text-[var(--tc-ink)]">Opt-In Caller ID Profile</h2>
             {isUnlisted ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-[#425466]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--tc-surface-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--tc-ink-2)]">
                 <EyeOff className="h-3.5 w-3.5" /> Unlisted
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#0087FF]/10 px-2.5 py-1 text-xs font-semibold text-[#0070D6]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#0087FF]/12 px-2.5 py-1 text-xs font-semibold text-[#0087FF] dark:text-[#38bdf8]">
                 <BadgeCheck className="h-3.5 w-3.5" /> Verified
               </span>
             )}
@@ -217,10 +217,10 @@ export default function DashboardPage() {
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Public display name"
-            className="w-full rounded-xl border border-[#e3e8ee] bg-[#f6f9fc] px-3 py-2.5 text-sm text-[#0d253d] focus:border-[#0087FF] focus:outline-none"
+            className="w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2.5 text-sm text-[var(--tc-ink)] focus:border-[#0087FF] focus:outline-none"
             required
           />
-          <label className="flex items-center gap-2 text-sm text-[#425466]">
+          <label className="flex items-center gap-2 text-sm text-[var(--tc-ink-2)]">
             <input
               type="checkbox"
               checked={isBusiness}
@@ -234,7 +234,7 @@ export default function DashboardPage() {
               value={businessCategory}
               onChange={(e) => setBusinessCategory(e.target.value)}
               placeholder="Business category (e.g. Delivery, Support)"
-              className="w-full rounded-xl border border-[#e3e8ee] bg-[#f6f9fc] px-3 py-2.5 text-sm text-[#0d253d]"
+              className="w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2.5 text-sm text-[var(--tc-ink)]"
             />
           )}
           <div className="flex gap-3">
@@ -247,7 +247,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={unlistProfile}
-              className="tc-btn rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-100"
+              className="tc-btn rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-950/40 px-4 py-2.5 text-sm font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100"
             >
               Unlist Me
             </button>
@@ -255,38 +255,38 @@ export default function DashboardPage() {
         </form>
 
         <div className="tc-card p-6 space-y-4">
-          <h2 className="text-lg font-bold text-[#0d253d]">Personal Blocklist</h2>
+          <h2 className="text-lg font-bold text-[var(--tc-ink)]">Personal Blocklist</h2>
           <form onSubmit={addBlock} className="flex gap-2">
             <input
               type="text"
               value={newBlockPhone}
               onChange={(e) => setNewBlockPhone(e.target.value)}
               placeholder="+1 800 555 0199"
-              className="tabular-nums flex-1 rounded-xl border border-[#e3e8ee] bg-[#f6f9fc] px-3 py-2 text-sm text-[#0d253d] focus:border-[#0087FF] focus:outline-none"
+              className="tabular-nums flex-1 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-sm text-[var(--tc-ink)] focus:border-[#0087FF] focus:outline-none"
               required
             />
             <button
               type="submit"
-              className="tc-btn rounded-xl bg-[#0d253d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1e3a5f]"
+              className="tc-btn rounded-xl bg-[#0d253d] dark:bg-[#0087FF] px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
             >
               Block
             </button>
           </form>
-          <ul className="space-y-2 text-sm text-[#0d253d]">
+          <ul className="space-y-2 text-sm text-[var(--tc-ink)]">
             {blocklist.length === 0 && (
-              <li className="text-xs text-[#697386]">No numbers in your personal blocklist yet.</li>
+              <li className="text-xs text-[var(--tc-ink-muted)]">No numbers in your personal blocklist yet.</li>
             )}
             {blocklist.map((item) => (
               <li
                 key={item.id}
-                className="flex items-center justify-between rounded-xl border border-[#e3e8ee] bg-[#f6f9fc] px-3.5 py-2"
+                className="flex items-center justify-between rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3.5 py-2"
               >
                 <span className="tabular-nums font-medium">{item.blockedE164}</span>
                 <button
                   type="button"
                   onClick={() => removeBlock(item.blockedE164)}
                   aria-label={`Remove ${item.blockedE164}`}
-                  className="text-xs font-medium text-rose-600 hover:text-rose-700 inline-flex items-center gap-1"
+                  className="text-xs font-medium text-rose-600 dark:text-rose-400 hover:text-rose-700 inline-flex items-center gap-1"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> Remove
                 </button>
@@ -298,7 +298,7 @@ export default function DashboardPage() {
 
       <div className="grid gap-6 md:grid-cols-2">
         <div className="tc-card p-6 space-y-4">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-[#0d253d]">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--tc-ink)]">
             <KeyRound className="h-4 w-4 text-[#0087FF]" /> API Keys
           </h2>
           <form onSubmit={createKey} className="flex gap-2">
@@ -307,7 +307,7 @@ export default function DashboardPage() {
               value={newKeyName}
               onChange={(e) => setNewKeyName(e.target.value)}
               placeholder="Key name (e.g. Home Assistant)"
-              className="flex-1 rounded-xl border border-[#e3e8ee] bg-[#f6f9fc] px-3 py-2 text-sm text-[#0d253d]"
+              className="flex-1 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-sm text-[var(--tc-ink)]"
               required
             />
             <button
@@ -318,31 +318,31 @@ export default function DashboardPage() {
             </button>
           </form>
           {createdSecret && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 font-mono text-xs text-emerald-800">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 p-3 font-mono text-xs text-emerald-800 dark:text-emerald-300">
               <span className="break-all">Copy now: {createdSecret}</span>
               <button
                 type="button"
                 onClick={() => copyText(createdSecret, "API key")}
-                className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                className="shrink-0 rounded-lg bg-[var(--tc-surface)] px-2.5 py-1 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30"
               >
                 <Copy className="h-3.5 w-3.5" />
               </button>
             </div>
           )}
-          <ul className="space-y-2 text-xs text-[#0d253d]">
+          <ul className="space-y-2 text-xs text-[var(--tc-ink)]">
             {keys.map((k) => (
               <li
                 key={k.id}
-                className="flex items-center justify-between rounded-xl border border-[#e3e8ee] bg-[#f6f9fc] px-3.5 py-2.5"
+                className="flex items-center justify-between rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3.5 py-2.5"
               >
                 <span>
                   <strong className="font-semibold">{k.name}</strong> —{" "}
-                  <span className="font-mono text-[#697386]">{k.keyPrefix}...</span>
+                  <span className="font-mono text-[var(--tc-ink-muted)]">{k.keyPrefix}...</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => revokeKey(k.id)}
-                  className="font-semibold text-rose-600 hover:text-rose-700"
+                  className="font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700"
                 >
                   Revoke
                 </button>
@@ -352,7 +352,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="tc-card p-6 space-y-4">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-[#0d253d]">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--tc-ink)]">
             <Webhook className="h-4 w-4 text-[#0087FF]" /> Webhooks
           </h2>
           <form onSubmit={createWebhook} className="flex gap-2">
@@ -361,7 +361,7 @@ export default function DashboardPage() {
               value={newHookUrl}
               onChange={(e) => setNewHookUrl(e.target.value)}
               placeholder="https://example.com/webhooks/truthcall"
-              className="flex-1 rounded-xl border border-[#e3e8ee] bg-[#f6f9fc] px-3 py-2 text-sm text-[#0d253d]"
+              className="flex-1 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-sm text-[var(--tc-ink)]"
               required
             />
             <button
@@ -372,31 +372,31 @@ export default function DashboardPage() {
             </button>
           </form>
           {createdHookSecret && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 font-mono text-xs text-emerald-800">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 p-3 font-mono text-xs text-emerald-800 dark:text-emerald-300">
               <span className="break-all">Signing secret: {createdHookSecret}</span>
               <button
                 type="button"
                 onClick={() => copyText(createdHookSecret, "Webhook secret")}
-                className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                className="shrink-0 rounded-lg bg-[var(--tc-surface)] px-2.5 py-1 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30"
               >
                 <Copy className="h-3.5 w-3.5" />
               </button>
             </div>
           )}
-          <ul className="space-y-2 text-xs text-[#0d253d]">
+          <ul className="space-y-2 text-xs text-[var(--tc-ink)]">
             {hooks.map((h) => (
               <li
                 key={h.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-[#e3e8ee] bg-[#f6f9fc] px-3.5 py-2.5"
+                className="flex items-center justify-between gap-2 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3.5 py-2.5"
               >
                 <span className="break-all">
                   <strong className="font-medium">{h.url}</strong>{" "}
-                  <span className="text-[#697386]">({h.events.join(", ")})</span>
+                  <span className="text-[var(--tc-ink-muted)]">({h.events.join(", ")})</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => deleteWebhook(h.id)}
-                  className="shrink-0 font-semibold text-rose-600 hover:text-rose-700"
+                  className="shrink-0 font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700"
                 >
                   Delete
                 </button>
