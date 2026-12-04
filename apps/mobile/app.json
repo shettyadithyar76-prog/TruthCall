@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "TruthCall",
+    "slug": "truthcall",
+    "version": "0.1.0",
+    "scheme": "truthcall",
+    "orientation": "portrait",
+    "platforms": ["ios", "android"],
+    "android": {
+      "package": "org.truthcall.app",
+      "permissions": [
+        "android.permission.READ_PHONE_STATE",
+        "android.permission.READ_CALL_LOG",
+        "android.permission.ANSWER_PHONE_CALLS"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "org.truthcall.app",
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.org.truthcall.shared"]
+      }
+    },
+    "plugins": ["expo-router", "expo-sqlite", "./plugins/withCallerId"]
+  }
+}

@@ -1,0 +1,117 @@
+import { randomInt } from "node:crypto";
+import type { FastifyInstance } from "fastify";
+import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { otpChallenges, users, type TruthCallDb } from "@truthcall/db";
+import { normalizePhoneNumber, RequestOtpSchema, VerifyOtpSchema, type CountryCode } from "@truthcall/shared";
+import type { OtpProvider } from "../services/otp.js";
+import { sha256Hex } from "../services/cache.js";
+
+export function registerAuthRoutes(
+  app: FastifyInstance,
+  db: TruthCallDb,
+  otpProvider: OtpProvider
+) {
+  app.post("/v1/auth/otp/request", async (request, reply) => {
+    const parsed = RequestOtpSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "Invalid request", details: parsed.error.flatten() });
+    }
+
+    const normalized = normalizePhoneNumber(
+      parsed.data.phone,
+      parsed.data.defaultCountry as CountryCode | undefined
+    );
+    if (!normalized) {
+      return reply.code(400).send({ error: "Invalid phone number" });
+    }
+
+    const code = String(randomInt(100000, 1000000));
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await db.insert(otpChallenges).values({
+      phoneE164: normalized.e164,
+      codeHash: sha256Hex(code),
+      expiresAt
+    });
+
+    await otpProvider.sendOtp(normalized.e164, code);
+
+    return reply.send({
+      ok: true,
+      phoneE164: normalized.e164,
+      expiresAt: expiresAt.toISOString()
+    });
+  });
+
+  app.post("/v1/auth/otp/verify", async (request, reply) => {
+    const parsed = VerifyOtpSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "Invalid request", details: parsed.error.flatten() });
+    }
+
+    const normalized = normalizePhoneNumber(
+      parsed.data.phone,
+      parsed.data.defaultCountry as CountryCode | undefined
+    );
+    if (!normalized) {
+      return reply.code(400).send({ error: "Invalid phone number" });
+    }
+
+    const [challenge] = await db
+      .select()
+      .from(otpChallenges)
+      .where(
+        and(
+          eq(otpChallenges.phoneE164, normalized.e164),
+          isNull(otpChallenges.verifiedAt),
+          gt(otpChallenges.expiresAt, new Date())
+        )
+      )
+      .orderBy(desc(otpChallenges.createdAt))
+      .limit(1);
+
+    if (!challenge || challenge.attempts >= 5) {
+      return reply.code(401).send({ error: "OTP expired or max attempts exceeded" });
+    }
+
+    if (challenge.codeHash !== sha256Hex(parsed.data.code)) {
+      await db
+        .update(otpChallenges)
+        .set({ attempts: challenge.attempts + 1 })
+        .where(eq(otpChallenges.id, challenge.id));
+      return reply.code(401).send({ error: "Incorrect OTP code" });
+    }
+
+    await db
+      .update(otpChallenges)
+      .set({ verifiedAt: new Date() })
+      .where(eq(otpChallenges.id, challenge.id));
+
+    let [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.phoneE164, normalized.e164))
+      .limit(1);
+
+    if (!user) {
+      [user] = await db
+        .insert(users)
+        .values({ phoneE164: normalized.e164 })
+        .returning();
+    }
+
+    const token = app.jwt.sign(
+      { sub: user.id, phoneE164: user.phoneE164 },
+      { expiresIn: "7d" }
+    );
+
+    return reply.send({
+      token,
+      user: {
+        id: user.id,
+        phoneE164: user.phoneE164,
+        trustScore: user.trustScore
+      }
+    });
+  });
+}
