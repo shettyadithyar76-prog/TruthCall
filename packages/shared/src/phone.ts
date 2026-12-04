@@ -1,5 +1,7 @@
 import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
 
+export type { CountryCode };
+
 export interface NormalizedPhone {
   e164: string;
   country?: string;

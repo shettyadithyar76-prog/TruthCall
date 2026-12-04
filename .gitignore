@@ -6,5 +6,9 @@ dist/
 .env
 .env.local
 *.log
+*.exe
+*.tmp
+*.tsbuildinfo
+next-env.d.ts
 android/
 ios/
