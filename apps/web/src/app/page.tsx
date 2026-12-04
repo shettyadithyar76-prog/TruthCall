@@ -1,18 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BadgeCheck,
   Ban,
   Building2,
   EyeOff,
   Flag,
+  MessageSquareWarning,
   Phone,
+  RefreshCw,
   Search,
   ShieldAlert,
   ShieldCheck
 } from "lucide-react";
-import type { LookupResponse, SpamCategory } from "@truthcall/shared";
+import { analyzeSmsSpam, type LookupResponse, type SmsAnalysisResult, type SpamCategory } from "@truthcall/shared";
 import { apiFetch } from "@/lib/api";
 
 const CATEGORIES: SpamCategory[] = [
@@ -44,6 +46,49 @@ export default function LookupPage() {
   const [reportCategory, setReportCategory] = useState<SpamCategory>("scam");
   const [reportComment, setReportComment] = useState("");
   const [actionStatus, setActionStatus] = useState<string | null>(null);
+
+  const [spamFeed, setSpamFeed] = useState<
+    { phoneE164: string; spamScore: number; reportCount: number; topCategory: string | null }[]
+  >([]);
+  const [feedLoading, setFeedLoading] = useState(false);
+
+  const [smsSender, setSmsSender] = useState("");
+  const [smsText, setSmsText] = useState("");
+  const [smsResult, setSmsResult] = useState<SmsAnalysisResult | null>(null);
+
+  async function loadSpamFeed() {
+    setFeedLoading(true);
+    try {
+      const data = await apiFetch<{
+        items: { phoneE164: string; spamScore: number; reportCount: number; topCategory: string | null }[];
+      }>("/v1/sync/blocklist?minScore=1&limit=6");
+      setSpamFeed(data.items ?? []);
+    } catch {
+      setSpamFeed([]);
+    } finally {
+      setFeedLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadSpamFeed();
+  }, []);
+
+  async function handleAnalyzeSms(e: React.FormEvent) {
+    e.preventDefault();
+    let senderScore = 0;
+    if (smsSender.trim()) {
+      try {
+        const senderLookup = await apiFetch<LookupResponse>(
+          `/v1/lookup/${encodeURIComponent(smsSender.trim())}?country=${country}`
+        );
+        senderScore = senderLookup.spamScore;
+      } catch {
+        senderScore = 0;
+      }
+    }
+    setSmsResult(analyzeSmsSpam(smsText, senderScore));
+  }
 
   async function runLookup(targetPhone: string, targetCountry: string) {
     setError(null);
@@ -109,6 +154,7 @@ export default function LookupPage() {
       });
       setReportComment("");
       setActionStatus("Report submitted. Community spam score updated.");
+      void loadSpamFeed();
     } catch (err) {
       setActionStatus(err instanceof Error ? err.message : "Sign in required to submit reports.");
     }
@@ -359,6 +405,107 @@ export default function LookupPage() {
           </form>
         </section>
       )}
+
+      <section className="grid gap-6 md:grid-cols-2">
+        <div className="tc-card p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--tc-ink)]">
+              <ShieldAlert className="h-4.5 w-4.5 text-rose-600 dark:text-rose-400" /> Live Community Spam Feed
+            </h2>
+            <button
+              type="button"
+              onClick={loadSpamFeed}
+              disabled={feedLoading}
+              aria-label="Refresh spam feed"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-2.5 py-1 text-xs font-medium text-[var(--tc-ink-2)] hover:text-[var(--tc-ink)]"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${feedLoading ? "animate-spin" : ""}`} /> Refresh
+            </button>
+          </div>
+          <ul className="space-y-2">
+            {spamFeed.length === 0 && (
+              <li className="text-xs text-[var(--tc-ink-muted)]">No spam reports recorded yet.</li>
+            )}
+            {spamFeed.map((item) => (
+              <li key={item.phoneE164}>
+                <button
+                  type="button"
+                  onClick={() => handleQuickTry(item.phoneE164)}
+                  className="flex w-full items-center justify-between rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3.5 py-2.5 text-left hover:border-[#0087FF] transition-colors"
+                >
+                  <div>
+                    <p className="tabular-nums text-sm font-semibold text-[var(--tc-ink)]">{item.phoneE164}</p>
+                    <p className="text-xs text-[var(--tc-ink-muted)]">
+                      {item.topCategory ? item.topCategory.replace("_", " ") : "reported"} • {item.reportCount ?? 1} reports
+                    </p>
+                  </div>
+                  <span
+                    className={`tabular-nums rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      item.spamScore >= 70
+                        ? "bg-rose-500/15 text-rose-600 dark:text-rose-300"
+                        : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                    }`}
+                  >
+                    {item.spamScore}/100
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <form onSubmit={handleAnalyzeSms} className="tc-card p-6 space-y-4">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--tc-ink)]">
+            <MessageSquareWarning className="h-4.5 w-4.5 text-[#0087FF]" /> SMS Spam Checker
+          </h2>
+          <input
+            type="text"
+            value={smsSender}
+            onChange={(e) => setSmsSender(e.target.value)}
+            placeholder="Sender number (optional, e.g. +1 800 555 0199)"
+            className="tabular-nums w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2.5 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)] focus:border-[#0087FF] focus:outline-none"
+          />
+          <textarea
+            value={smsText}
+            onChange={(e) => setSmsText(e.target.value)}
+            rows={3}
+            placeholder="Paste SMS text to scan for phishing links, KYC scams, or OTP lures..."
+            className="w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)] focus:border-[#0087FF] focus:outline-none"
+            required
+          />
+          <button
+            type="submit"
+            className="tc-btn w-full rounded-xl bg-[#0087FF] py-2.5 text-sm font-semibold text-white hover:bg-[#0070D6] transition-colors"
+          >
+            Analyze SMS
+          </button>
+          {smsResult && (
+            <div className="rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] p-3.5 space-y-1.5">
+              <div className="flex items-center justify-between text-sm">
+                <span className="font-semibold capitalize text-[var(--tc-ink)]">
+                  Verdict: {smsResult.verdict}
+                </span>
+                <span
+                  className={`tabular-nums font-bold ${
+                    smsResult.verdict === "spam"
+                      ? "text-rose-600 dark:text-rose-400"
+                      : smsResult.verdict === "suspicious"
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-emerald-600 dark:text-emerald-400"
+                  }`}
+                >
+                  Risk {smsResult.riskScore}/100
+                </span>
+              </div>
+              {smsResult.matchedSignals.length > 0 && (
+                <p className="text-xs text-[var(--tc-ink-2)]">
+                  Signals: {smsResult.matchedSignals.join(" • ")}
+                </p>
+              )}
+            </div>
+          )}
+        </form>
+      </section>
     </div>
   );
 }

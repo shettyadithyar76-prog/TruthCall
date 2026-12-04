@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSpamReputation, normalizePhoneNumber } from "../index.js";
+import { analyzeSmsSpam, computeSpamReputation, normalizePhoneNumber } from "../index.js";
 
 describe("normalizePhoneNumber", () => {
   it("normalizes national numbers with a default country", () => {
@@ -52,5 +52,21 @@ describe("computeSpamReputation", () => {
       now
     );
     expect(capped.spamScore).toBe(100);
+  });
+});
+
+describe("analyzeSmsSpam", () => {
+  it("flags phishing/prize SMS with suspicious links as spam", () => {
+    const res = analyzeSmsSpam("Congratulations! Claim your prize at https://bit.ly/fake-win");
+    expect(res.verdict).toBe("spam");
+    expect(res.riskScore).toBeGreaterThanOrEqual(60);
+    expect(res.matchedSignals.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("marks normal conversational SMS as safe", () => {
+    const res = analyzeSmsSpam("Hey, are we still meeting at 6pm?");
+    expect(res.verdict).toBe("safe");
+    expect(res.riskScore).toBe(0);
+    expect(res.matchedSignals).toEqual([]);
   });
 });

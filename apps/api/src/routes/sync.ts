@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { and, gte, gt } from "drizzle-orm";
+import { and, desc, gte, gt } from "drizzle-orm";
 import { spamAggregates, type TruthCallDb } from "@truthcall/db";
 
 export function registerSyncRoutes(app: FastifyInstance, db: TruthCallDb) {
@@ -22,11 +22,13 @@ export function registerSyncRoutes(app: FastifyInstance, db: TruthCallDb) {
       .select({
         phoneE164: spamAggregates.phoneE164,
         spamScore: spamAggregates.spamScore,
+        reportCount: spamAggregates.reportCount,
         topCategory: spamAggregates.topCategory,
         updatedAt: spamAggregates.updatedAt
       })
       .from(spamAggregates)
       .where(condition)
+      .orderBy(desc(spamAggregates.updatedAt))
       .limit(limit);
 
     return reply.send({
