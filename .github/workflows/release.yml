@@ -1,0 +1,113 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux-windows:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x64
+            ext: tar.gz
+          - os: windows-latest
+            target: windows-x64
+            ext: zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @truthcall/shared build
+      - run: pnpm --filter @truthcall/db build
+      - run: pnpm --filter @truthcall/api build
+      - run: pnpm --filter @truthcall/web build
+
+      - name: Package release archive (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p release-staging
+          cp -r packages/shared/dist packages/db/dist apps/api/dist apps/web/.next docker-compose.yml .env.example README.md release-staging/
+          tar -czf truthcall-${{ matrix.target }}.tar.gz -C release-staging .
+
+      - name: Package release archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-staging | Out-Null
+          Copy-Item -Recurse packages/shared/dist release-staging/shared-dist
+          Copy-Item -Recurse packages/db/dist release-staging/db-dist
+          Copy-Item -Recurse apps/api/dist release-staging/api-dist
+          Copy-Item -Recurse apps/web/.next release-staging/web-next
+          Copy-Item docker-compose.yml, .env.example, README.md release-staging/
+          Compress-Archive -Path release-staging/* -DestinationPath truthcall-${{ matrix.target }}.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: truthcall-${{ matrix.target }}.${{ matrix.ext }}
+
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @truthcall/shared build
+      - name: Prebuild and assemble Android APK
+        working-directory: apps/mobile
+        run: |
+          npx expo prebuild --platform android --non-interactive
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../../truthcall-android.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: truthcall-android.apk
+
+  publish-release:
+    needs: [build-linux-windows, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/truthcall-linux-x64.tar.gz
+            artifacts/truthcall-windows-x64.zip
+            artifacts/truthcall-android.apk
