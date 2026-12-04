@@ -1,4 +1,9 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+function getApiBaseUrl(): string {
+  if (typeof window === "undefined") {
+    return process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+  }
+  return process.env.NEXT_PUBLIC_API_URL || "/api";
+}
 
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -24,7 +29,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetch(`${getApiBaseUrl()}${path}`, {
     ...init,
     headers
   });

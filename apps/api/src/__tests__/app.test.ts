@@ -19,6 +19,10 @@ describe("TruthCall API", () => {
     expect(health.statusCode).toBe(200);
     expect(health.json()).toEqual({ ok: true, service: "truthcall-api" });
 
+    const apiHealth = await app.inject({ method: "GET", url: "/api/health" });
+    expect(apiHealth.statusCode).toBe(200);
+    expect(apiHealth.json()).toEqual({ ok: true, service: "truthcall-api" });
+
     const invalidLookup = await app.inject({ method: "GET", url: "/v1/lookup/not-a-number" });
     expect(invalidLookup.statusCode).toBe(400);
 

@@ -1,4 +1,4 @@
-import Fastify from "fastify";
+import Fastify, { type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
 import jwt from "@fastify/jwt";
 import rateLimit from "@fastify/rate-limit";
@@ -33,16 +33,21 @@ export async function buildApp(deps: BuildAppDeps) {
     timeWindow: "1 minute"
   });
 
-  app.get("/health", async () => ({ ok: true, service: "truthcall-api" }));
-
   const requireAuth = createAuthGuard(deps.db);
 
-  registerAuthRoutes(app, deps.db, deps.otpProvider);
-  registerLookupRoutes(app, deps.db, deps.cache, deps.enrichmentProvider);
-  registerReportRoutes(app, deps.db, deps.cache, requireAuth);
-  registerProfileRoutes(app, deps.db, deps.cache, requireAuth);
-  registerSyncRoutes(app, deps.db);
-  registerIntegrationRoutes(app, deps.db, requireAuth);
+  async function registerAllRoutes(instance: FastifyInstance) {
+    instance.get("/health", async () => ({ ok: true, service: "truthcall-api" }));
+    registerAuthRoutes(instance, deps.db, deps.otpProvider);
+    registerLookupRoutes(instance, deps.db, deps.cache, deps.enrichmentProvider);
+    registerReportRoutes(instance, deps.db, deps.cache, requireAuth);
+    registerProfileRoutes(instance, deps.db, deps.cache, requireAuth);
+    registerSyncRoutes(instance, deps.db);
+    registerIntegrationRoutes(instance, deps.db, requireAuth);
+  }
+
+  // Register at root (local/mobile) and under /api (Vercel Services rewrite)
+  await app.register(registerAllRoutes);
+  await app.register(registerAllRoutes, { prefix: "/api" });
 
   return app;
 }
