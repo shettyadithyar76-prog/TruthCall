@@ -5,6 +5,7 @@ import rateLimit from "@fastify/rate-limit";
 import type { TruthCallDb } from "@truthcall/db";
 import type { AppConfig } from "./config.js";
 import type { CacheClient } from "./services/cache.js";
+import type { LookupEnrichmentProvider } from "./services/enrichment.js";
 import type { OtpProvider } from "./services/otp.js";
 import { createAuthGuard } from "./plugins/auth.js";
 import { registerAuthRoutes } from "./routes/auth.js";
@@ -19,6 +20,7 @@ export interface BuildAppDeps {
   db: TruthCallDb;
   cache: CacheClient;
   otpProvider: OtpProvider;
+  enrichmentProvider?: LookupEnrichmentProvider;
 }
 
 export async function buildApp(deps: BuildAppDeps) {
@@ -36,7 +38,7 @@ export async function buildApp(deps: BuildAppDeps) {
   const requireAuth = createAuthGuard(deps.db);
 
   registerAuthRoutes(app, deps.db, deps.otpProvider);
-  registerLookupRoutes(app, deps.db, deps.cache);
+  registerLookupRoutes(app, deps.db, deps.cache, deps.enrichmentProvider);
   registerReportRoutes(app, deps.db, deps.cache, requireAuth);
   registerProfileRoutes(app, deps.db, deps.cache, requireAuth);
   registerSyncRoutes(app, deps.db);

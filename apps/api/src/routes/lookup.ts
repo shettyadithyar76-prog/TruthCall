@@ -8,11 +8,13 @@ import {
   type SpamCategory
 } from "@truthcall/shared";
 import type { CacheClient } from "../services/cache.js";
+import { NoopEnrichmentProvider, type LookupEnrichmentProvider } from "../services/enrichment.js";
 
 export function registerLookupRoutes(
   app: FastifyInstance,
   db: TruthCallDb,
-  cache: CacheClient
+  cache: CacheClient,
+  enrichment: LookupEnrichmentProvider = new NoopEnrichmentProvider()
 ) {
   app.get<{
     Params: { number: string };
@@ -46,15 +48,21 @@ export function registerLookupRoutes(
       .limit(1);
 
     const isUnlisted = profile?.isUnlisted ?? false;
+    const enriched =
+      !isUnlisted && !profile?.displayName
+        ? await enrichment.enrich(normalized.e164)
+        : null;
 
     const response: LookupResponse = {
       e164: normalized.e164,
       country: normalized.country ?? null,
       unlisted: isUnlisted,
-      displayName: isUnlisted ? null : (profile?.displayName ?? null),
+      displayName: isUnlisted ? null : (profile?.displayName ?? enriched?.callerName ?? null),
       isVerified: isUnlisted ? false : (profile?.isVerified ?? false),
       isBusiness: isUnlisted ? false : (profile?.isBusiness ?? false),
       businessCategory: isUnlisted ? null : (profile?.businessCategory ?? null),
+      carrier: isUnlisted ? null : (enriched?.carrier ?? null),
+      lineType: isUnlisted ? null : (enriched?.lineType ?? null),
       spamScore: aggregate?.spamScore ?? 0,
       reportCount: aggregate?.reportCount ?? 0,
       topCategory: (aggregate?.topCategory as SpamCategory | null) ?? null,

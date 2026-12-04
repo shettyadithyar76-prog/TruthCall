@@ -19,6 +19,8 @@ export const LookupResponseSchema = z.object({
   isVerified: z.boolean(),
   isBusiness: z.boolean(),
   businessCategory: z.string().nullable(),
+  carrier: z.string().nullable().optional(),
+  lineType: z.string().nullable().optional(),
   spamScore: z.number().min(0).max(100),
   reportCount: z.number().int().min(0),
   topCategory: SpamCategorySchema.nullable(),

@@ -3,6 +3,7 @@ import { createDb } from "@truthcall/db";
 import { loadConfig } from "./config.js";
 import { buildApp } from "./app.js";
 import { MemoryCacheClient, RedisCacheClient, type CacheClient } from "./services/cache.js";
+import { createEnrichmentProvider } from "./services/enrichment.js";
 import { createOtpProvider } from "./services/otp.js";
 
 async function main() {
@@ -21,7 +22,8 @@ async function main() {
   }
 
   const otpProvider = createOtpProvider(config);
-  const app = await buildApp({ config, db, cache, otpProvider });
+  const enrichmentProvider = createEnrichmentProvider(config);
+  const app = await buildApp({ config, db, cache, otpProvider, enrichmentProvider });
 
   const shutdown = async () => {
     await app.close();

@@ -316,11 +316,23 @@ export default function LookupPage() {
                     </>
                   )}
                 </h2>
-                {result.isBusiness && result.businessCategory && (
-                  <span className="mt-1.5 inline-block rounded-full bg-[#0087FF]/12 px-2.5 py-0.5 text-xs font-medium text-[#0087FF] dark:text-[#38bdf8]">
-                    {result.businessCategory}
-                  </span>
-                )}
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {result.isBusiness && result.businessCategory && (
+                    <span className="inline-block rounded-full bg-[#0087FF]/12 px-2.5 py-0.5 text-xs font-medium text-[#0087FF] dark:text-[#38bdf8]">
+                      {result.businessCategory}
+                    </span>
+                  )}
+                  {result.carrier && (
+                    <span className="inline-block rounded-full bg-[var(--tc-surface-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--tc-ink-2)]">
+                      {result.carrier}
+                    </span>
+                  )}
+                  {result.lineType && (
+                    <span className="inline-block rounded-full bg-[var(--tc-surface-soft)] px-2.5 py-0.5 text-xs font-medium capitalize text-[var(--tc-ink-2)]">
+                      {result.lineType}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 

@@ -44,4 +44,34 @@ describe("TruthCall API", () => {
     expect(sig1).toBe(sig2);
     expect(sig1).toHaveLength(64);
   });
+
+  it("enriches lookup responses from external provider when cache/DB have no profile", async () => {
+    const emptySelectChain = {
+      from: () => ({
+        where: () => ({
+          limit: async () => []
+        })
+      })
+    };
+    const mockDb = { select: () => emptySelectChain } as unknown as TruthCallDb;
+
+    const app = await buildApp({
+      config: loadConfig(),
+      db: mockDb,
+      cache: new MemoryCacheClient(),
+      otpProvider: new ConsoleOtpProvider(),
+      enrichmentProvider: {
+        enrich: async () => ({ carrier: "Verizon Wireless", lineType: "mobile", callerName: "External Caller" })
+      }
+    });
+
+    const res = await app.inject({ method: "GET", url: "/v1/lookup/%2B14155550100" });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.displayName).toBe("External Caller");
+    expect(body.carrier).toBe("Verizon Wireless");
+    expect(body.lineType).toBe("mobile");
+
+    await app.close();
+  });
 });
