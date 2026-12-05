@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TruthCallDb } from "@truthcall/db";
-import { buildApp } from "../app.js";
+import { buildApp } from "../createApp.js";
 import { loadConfig } from "../config.js";
 import { MemoryCacheClient } from "../services/cache.js";
 import { ConsoleOtpProvider } from "../services/otp.js";

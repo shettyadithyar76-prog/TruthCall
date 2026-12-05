@@ -1,6 +1,6 @@
 import { createDb } from "@truthcall/db";
 import { loadConfig } from "./config.js";
-import { buildApp } from "./app.js";
+import { buildApp } from "./createApp.js";
 import { MemoryCacheClient } from "./services/cache.js";
 import { createEnrichmentProvider } from "./services/enrichment.js";
 import { createOtpProvider } from "./services/otp.js";
