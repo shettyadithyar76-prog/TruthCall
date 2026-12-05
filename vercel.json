@@ -4,6 +4,7 @@
     "api": {
       "root": "apps/api",
       "framework": "fastify",
+      "entrypoint": "src/server.ts",
       "buildCommand": "cd ../.. && pnpm --filter @truthcall/shared build && pnpm --filter @truthcall/db build && pnpm --filter @truthcall/api build"
     },
     "web": {
