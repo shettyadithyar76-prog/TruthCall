@@ -1,10 +1,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createDb } from "@truthcall/db";
-import { loadConfig } from "../src/config.js";
-import { buildApp } from "../src/app.js";
-import { MemoryCacheClient } from "../src/services/cache.js";
-import { createEnrichmentProvider } from "../src/services/enrichment.js";
-import { createOtpProvider } from "../src/services/otp.js";
+import { loadConfig } from "../dist/config.js";
+import { buildApp } from "../dist/app.js";
+import { MemoryCacheClient } from "../dist/services/cache.js";
+import { createEnrichmentProvider } from "../dist/services/enrichment.js";
+import { createOtpProvider } from "../dist/services/otp.js";
 
 let appPromise: ReturnType<typeof buildApp> | null = null;
 
