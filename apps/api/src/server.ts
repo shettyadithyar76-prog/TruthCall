@@ -5,14 +5,14 @@ import { MemoryCacheClient } from "./services/cache.js";
 import { createEnrichmentProvider } from "./services/enrichment.js";
 import { createOtpProvider } from "./services/otp.js";
 
-async function main() {
-  const config = loadConfig();
-  const { db, client } = createDb(config.databaseUrl);
-  const cache = new MemoryCacheClient();
-  const otpProvider = createOtpProvider(config);
-  const enrichmentProvider = createEnrichmentProvider(config);
-  const app = await buildApp({ config, db, cache, otpProvider, enrichmentProvider });
+const config = loadConfig();
+const { db, client } = createDb(config.databaseUrl);
+const cache = new MemoryCacheClient();
+const otpProvider = createOtpProvider(config);
+const enrichmentProvider = createEnrichmentProvider(config);
+const app = await buildApp({ config, db, cache, otpProvider, enrichmentProvider });
 
+if (!process.env.VERCEL) {
   const shutdown = async () => {
     await app.close();
     await client.end();
@@ -21,11 +21,8 @@ async function main() {
 
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
-
-  await app.listen({ port: config.port, host: config.host });
 }
 
-main().catch((err) => {
-  console.error("Fatal API startup error:", err);
-  process.exit(1);
-});
+await app.listen({ port: config.port, host: config.host });
+
+export default app;
