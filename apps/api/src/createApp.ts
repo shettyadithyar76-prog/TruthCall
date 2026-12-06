@@ -41,7 +41,13 @@ export async function buildApp(deps: BuildAppDeps) {
 
   async function registerAllRoutes(instance: FastifyInstance) {
     instance.get("/health", async () => ({ ok: true, service: "truthcall-api" }));
-    registerAuthRoutes(instance, deps.db, deps.otpProvider, emailOtpProvider);
+    registerAuthRoutes(
+      instance,
+      deps.db,
+      deps.otpProvider,
+      emailOtpProvider,
+      deps.config.firebaseWebApiKey
+    );
     registerLookupRoutes(instance, deps.db, deps.cache, deps.enrichmentProvider);
     registerReportRoutes(instance, deps.db, deps.cache, requireAuth);
     registerProfileRoutes(instance, deps.db, deps.cache, requireAuth);

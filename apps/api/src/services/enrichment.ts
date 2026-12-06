@@ -16,36 +16,6 @@ export class NoopEnrichmentProvider implements LookupEnrichmentProvider {
   }
 }
 
-export class TwilioLookupProvider implements LookupEnrichmentProvider {
-  constructor(
-    private readonly accountSid: string,
-    private readonly authToken: string
-  ) {}
-
-  async enrich(phoneE164: string): Promise<EnrichmentResult | null> {
-    try {
-      const url = `https://lookups.twilio.com/v2/PhoneNumbers/${encodeURIComponent(phoneE164)}?Fields=line_type_intelligence,caller_name`;
-      const auth = Buffer.from(`${this.accountSid}:${this.authToken}`).toString("base64");
-      const res = await fetch(url, {
-        headers: { Authorization: `Basic ${auth}` },
-        signal: AbortSignal.timeout(3000)
-      });
-      if (!res.ok) return null;
-      const data = (await res.json()) as {
-        caller_name?: { caller_name?: string };
-        line_type_intelligence?: { carrier_name?: string; type?: string };
-      };
-      return {
-        callerName: data.caller_name?.caller_name ?? null,
-        carrier: data.line_type_intelligence?.carrier_name ?? null,
-        lineType: data.line_type_intelligence?.type ?? null
-      };
-    } catch {
-      return null;
-    }
-  }
-}
-
 export class NumverifyLookupProvider implements LookupEnrichmentProvider {
   constructor(private readonly apiKey: string) {}
 
@@ -71,9 +41,6 @@ export class NumverifyLookupProvider implements LookupEnrichmentProvider {
 }
 
 export function createEnrichmentProvider(config: AppConfig): LookupEnrichmentProvider {
-  if (config.lookupProvider === "twilio" && config.twilioAccountSid && config.twilioAuthToken) {
-    return new TwilioLookupProvider(config.twilioAccountSid, config.twilioAuthToken);
-  }
   if (config.lookupProvider === "numverify" && config.numverifyApiKey) {
     return new NumverifyLookupProvider(config.numverifyApiKey);
   }

@@ -1,9 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
+  type ConfirmationResult
+} from "firebase/auth";
 import { ShieldCheck, ArrowLeft, Mail, Smartphone } from "lucide-react";
+import { normalizePhoneNumber, type CountryCode } from "@truthcall/shared";
 import { apiFetch, setStoredToken } from "@/lib/api";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,11 +22,15 @@ export default function LoginPage() {
   const [step, setStep] = useState<"request" | "verify">("request");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const confirmationRef = useRef<ConfirmationResult | null>(null);
+  const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
 
   async function requestOtp(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setMessage(null);
+    setBusy(true);
     try {
       if (channel === "email") {
         const res = await apiFetch<{ phoneE164: string; email: string }>("/v1/auth/otp/email/request", {
@@ -29,6 +40,26 @@ export default function LoginPage() {
         setPhone(res.phoneE164);
         setStep("verify");
         setMessage(`6-digit OTP sent to ${res.email}.`);
+      } else if (isFirebaseConfigured()) {
+        const normalized = normalizePhoneNumber(phone, country as CountryCode);
+        if (!normalized) {
+          throw new Error("Enter a valid phone number.");
+        }
+        const auth = getFirebaseAuth();
+        if (!recaptchaRef.current) {
+          recaptchaRef.current = new RecaptchaVerifier(auth, "recaptcha-container", {
+            size: "invisible"
+          });
+        }
+        const confirmation = await signInWithPhoneNumber(
+          auth,
+          normalized.e164,
+          recaptchaRef.current
+        );
+        confirmationRef.current = confirmation;
+        setPhone(normalized.e164);
+        setStep("verify");
+        setMessage(`6-digit SMS OTP sent to ${normalized.e164}.`);
       } else {
         const res = await apiFetch<{ phoneE164: string }>("/v1/auth/otp/request", {
           method: "POST",
@@ -36,25 +67,45 @@ export default function LoginPage() {
         });
         setPhone(res.phoneE164);
         setStep("verify");
-        setMessage("OTP sent. Check your SMS (or server logs in console mode).");
+        setMessage("OTP sent (console mode — check server logs).");
       }
     } catch (err) {
+      if (recaptchaRef.current) {
+        recaptchaRef.current.clear();
+        recaptchaRef.current = null;
+      }
       setError(err instanceof Error ? err.message : "Failed to send OTP");
+    } finally {
+      setBusy(false);
     }
   }
 
   async function verifyOtp(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setBusy(true);
     try {
-      const res = await apiFetch<{ token: string }>("/v1/auth/otp/verify", {
-        method: "POST",
-        body: JSON.stringify({ phone, code })
-      });
-      setStoredToken(res.token);
-      router.push("/dashboard");
+      if (channel === "sms" && confirmationRef.current) {
+        const cred = await confirmationRef.current.confirm(code.trim());
+        const idToken = await cred.user.getIdToken();
+        const res = await apiFetch<{ token: string }>("/v1/auth/firebase", {
+          method: "POST",
+          body: JSON.stringify({ idToken })
+        });
+        setStoredToken(res.token);
+        router.push("/dashboard");
+      } else {
+        const res = await apiFetch<{ token: string }>("/v1/auth/otp/verify", {
+          method: "POST",
+          body: JSON.stringify({ phone, code })
+        });
+        setStoredToken(res.token);
+        router.push("/dashboard");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Verification failed");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -66,7 +117,7 @@ export default function LoginPage() {
         </span>
         <div>
           <h1 className="text-xl font-bold text-[var(--tc-ink)]">Sign in to TruthCall</h1>
-          <p className="text-xs text-[var(--tc-ink-muted)]">Verify via Email OTP (FreeResend) or Phone SMS</p>
+          <p className="text-xs text-[var(--tc-ink-muted)]">Verify via Email OTP or Phone SMS (Firebase)</p>
         </div>
       </div>
 
@@ -132,9 +183,10 @@ export default function LoginPage() {
           </div>
           <button
             type="submit"
-            className="tc-btn w-full rounded-xl bg-[#0087FF] py-3 text-sm font-semibold text-white hover:bg-[#0070D6] transition-colors"
+            disabled={busy}
+            className="tc-btn tc-sharp w-full rounded-full bg-[#0e7a5f] dark:bg-[#16161a] dark:border dark:border-[#222325] py-3 text-sm font-semibold text-[#fcfcfd] hover:opacity-90 disabled:opacity-50 transition-opacity"
           >
-            Send Verification Code
+            {busy ? "Sending…" : "Send Verification Code"}
           </button>
         </form>
       ) : (
@@ -153,9 +205,10 @@ export default function LoginPage() {
           />
           <button
             type="submit"
-            className="tc-btn w-full rounded-xl bg-[#0087FF] py-3 text-sm font-semibold text-white hover:bg-[#0070D6] transition-colors"
+            disabled={busy}
+            className="tc-btn tc-sharp w-full rounded-full bg-[#0e7a5f] dark:bg-[#16161a] dark:border dark:border-[#222325] py-3 text-sm font-semibold text-[#fcfcfd] hover:opacity-90 disabled:opacity-50 transition-opacity"
           >
-            Verify & Sign In
+            {busy ? "Verifying…" : "Verify & Sign In"}
           </button>
           <button
             type="button"
@@ -181,6 +234,7 @@ export default function LoginPage() {
           {error}
         </p>
       )}
+      <div id="recaptcha-container" />
     </div>
   );
 }

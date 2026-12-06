@@ -47,6 +47,13 @@ describe("TruthCall API", () => {
     });
     expect(invalidEmailOtp.statusCode).toBe(400);
 
+    const missingFirebaseToken = await app.inject({
+      method: "POST",
+      url: "/v1/auth/firebase",
+      payload: {}
+    });
+    expect(missingFirebaseToken.statusCode).toBe(400);
+
     await app.close();
   });
 

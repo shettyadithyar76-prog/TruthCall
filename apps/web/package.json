@@ -13,6 +13,7 @@
     "@truthcall/api": "workspace:*",
     "@truthcall/db": "workspace:*",
     "@truthcall/shared": "workspace:*",
+    "firebase": "^13.4.0",
     "lucide-react": "^0.475.0",
     "next": "^15.2.0",
     "react": "^19.0.0",
