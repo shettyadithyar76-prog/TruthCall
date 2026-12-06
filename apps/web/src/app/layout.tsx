@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen flex flex-col antialiased">
+      <body className="min-h-screen flex flex-col overflow-x-hidden antialiased">
         <div className="border-b border-[var(--tc-border)] bg-[var(--tc-surface)] px-6 py-2 text-center text-xs text-[var(--tc-ink-muted)]">
           <a
             href="https://github.com/shettyadithyar76-prog/TruthCall/releases"

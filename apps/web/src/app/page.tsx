@@ -252,8 +252,16 @@ export default function HomePage() {
       {/* 3. Hero */}
       <section
         id="lookup"
-        className="grid items-center gap-12 pt-10 pb-8 lg:grid-cols-12 lg:pt-20 lg:pb-14"
+        className="relative grid items-center gap-12 pt-10 pb-8 lg:grid-cols-12 lg:pt-20 lg:pb-14"
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-28 -right-24 -z-10 h-[680px] w-[860px] opacity-0 dark:opacity-100"
+          style={{
+            background:
+              "radial-gradient(ellipse 64% 60% at 58% 48%, rgba(200, 48, 58, 0.36) 0%, rgba(124, 24, 32, 0.18) 42%, transparent 72%)"
+          }}
+        />
         <div className="space-y-7 lg:col-span-6">
           <h1 className="text-[48px] leading-[1.04] font-medium tracking-tight text-[var(--tc-ink)] sm:text-[56px] lg:text-[74px]">
             Know who is calling before you pick up.
@@ -300,14 +308,6 @@ export default function HomePage() {
 
         {/* Browser-Framed Interactive Product UI over #c8303a glow */}
         <div className="relative lg:col-span-6">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-6 opacity-0 dark:opacity-100"
-            style={{
-              background:
-                "radial-gradient(circle at 55% 45%, rgba(200, 48, 58, 0.35), transparent 65%)"
-            }}
-          />
 
           <div className="tc-card relative overflow-hidden">
             <div className="flex items-center justify-between border-b border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-2.5 text-xs text-[var(--tc-ink-muted)]">
