@@ -10,6 +10,12 @@ export function getStoredToken(): string | null {
   return localStorage.getItem("truthcall_token");
 }
 
+export function notifyAuthChanged() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("truthcall-auth-changed"));
+  }
+}
+
 export function setStoredToken(token: string | null) {
   if (typeof window === "undefined") return;
   if (token) {
@@ -17,6 +23,7 @@ export function setStoredToken(token: string | null) {
   } else {
     localStorage.removeItem("truthcall_token");
   }
+  notifyAuthChanged();
 }
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {

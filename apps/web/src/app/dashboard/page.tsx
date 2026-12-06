@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, Copy, EyeOff, KeyRound, LogOut, Trash2, Webhook } from "lucide-react";
-import { apiFetch, getStoredToken, setStoredToken } from "@/lib/api";
+import { BadgeCheck, Copy, EyeOff, KeyRound, LogOut, Trash2, User, Webhook } from "lucide-react";
+import { apiFetch, getStoredToken, notifyAuthChanged, setStoredToken } from "@/lib/api";
 
 interface BlocklistItem {
   id: string;
@@ -30,6 +30,7 @@ export default function DashboardPage() {
   const [isBusiness, setIsBusiness] = useState(false);
   const [businessCategory, setBusinessCategory] = useState("");
   const [isUnlisted, setIsUnlisted] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
   const [blocklist, setBlocklist] = useState<BlocklistItem[]>([]);
@@ -83,23 +84,38 @@ export default function DashboardPage() {
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
-    await apiFetch("/v1/profiles/me", {
-      method: "PUT",
-      body: JSON.stringify({
-        displayName,
-        isBusiness,
-        businessCategory: isBusiness ? businessCategory || null : null
-      })
-    });
-    setIsUnlisted(false);
-    setStatus("Caller ID profile updated and verified.");
+    setSavingProfile(true);
+    setStatus(null);
+    try {
+      await apiFetch("/v1/profiles/me", {
+        method: "PUT",
+        body: JSON.stringify({
+          displayName: displayName.trim(),
+          isBusiness,
+          businessCategory: isBusiness ? businessCategory.trim() || null : null
+        })
+      });
+      setIsUnlisted(false);
+      notifyAuthChanged();
+      setStatus("Caller ID profile updated and verified.");
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : "Failed to update profile.");
+    } finally {
+      setSavingProfile(false);
+    }
   }
 
   async function unlistProfile() {
-    await apiFetch("/v1/profiles/unlist", { method: "POST" });
-    setDisplayName("");
-    setIsUnlisted(true);
-    setStatus("Your number is now unlisted from public lookups.");
+    setStatus(null);
+    try {
+      await apiFetch("/v1/profiles/unlist", { method: "POST" });
+      setDisplayName("");
+      setIsUnlisted(true);
+      notifyAuthChanged();
+      setStatus("Your number is now unlisted from public lookups.");
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : "Failed to unlist profile.");
+    }
   }
 
   async function addBlock(e: React.FormEvent) {
@@ -200,14 +216,33 @@ export default function DashboardPage() {
 
       <div className="grid gap-6 md:grid-cols-2">
         <form onSubmit={saveProfile} className="tc-card p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-[var(--tc-ink)]">Opt-In Caller ID Profile</h2>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0087FF]/12 text-sm font-bold text-[#0087FF] dark:text-[#38bdf8]">
+                {displayName.trim() ? (
+                  displayName
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((p) => p[0]?.toUpperCase() ?? "")
+                    .join("")
+                ) : (
+                  <User className="h-5 w-5" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <h2 className="truncate text-base font-bold text-[var(--tc-ink)]">
+                  {displayName.trim() || "TruthCall Member"}
+                </h2>
+                <p className="tabular-nums text-xs text-[var(--tc-ink-muted)]">{phoneE164}</p>
+              </div>
+            </div>
             {isUnlisted ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--tc-surface-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--tc-ink-2)]">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--tc-surface-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--tc-ink-2)]">
                 <EyeOff className="h-3.5 w-3.5" /> Unlisted
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#0087FF]/12 px-2.5 py-1 text-xs font-semibold text-[#0087FF] dark:text-[#38bdf8]">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#0087FF]/12 px-2.5 py-1 text-xs font-semibold text-[#0087FF] dark:text-[#38bdf8]">
                 <BadgeCheck className="h-3.5 w-3.5" /> Verified
               </span>
             )}
@@ -240,9 +275,10 @@ export default function DashboardPage() {
           <div className="flex gap-3">
             <button
               type="submit"
-              className="tc-btn flex-1 rounded-xl bg-[#0087FF] py-2.5 text-sm font-semibold text-white hover:bg-[#0070D6]"
+              disabled={savingProfile}
+              className="tc-btn flex-1 rounded-xl bg-[#0087FF] py-2.5 text-sm font-semibold text-white hover:bg-[#0070D6] disabled:opacity-60"
             >
-              Save Profile
+              {savingProfile ? "Saving..." : "Save Profile"}
             </button>
             <button
               type="button"

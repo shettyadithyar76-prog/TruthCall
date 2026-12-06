@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import { HeaderAccount } from "@/components/HeaderAccount";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import "./globals.css";
 
@@ -34,12 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 Dashboard
               </Link>
               <ThemeToggle />
-              <Link
-                href="/login"
-                className="tc-btn rounded-full bg-[#0087FF] px-4 py-1.5 font-semibold text-white hover:bg-[#0070D6] transition-colors"
-              >
-                Sign In
-              </Link>
+              <HeaderAccount />
             </nav>
           </div>
         </header>
