@@ -74,7 +74,14 @@ export function registerAuthRoutes(
     });
 
     if (emailOtpProvider) {
-      await emailOtpProvider.sendEmailOtp(parsed.data.email, normalized.e164, code);
+      try {
+        await emailOtpProvider.sendEmailOtp(parsed.data.email, normalized.e164, code);
+      } catch (err) {
+        request.log.error(err, "Email OTP delivery failed");
+        return reply.code(502).send({
+          error: err instanceof Error ? err.message : "Email OTP delivery failed"
+        });
+      }
     } else {
       console.log(`[TruthCall Email OTP] ${parsed.data.email} (${normalized.e164}) -> ${code}`);
     }
