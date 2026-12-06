@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from "react-native";
 import * as SecureStore from "expo-secure-store";
+import { OtpInput } from "../../components/OtpInput";
 import { useTheme } from "../../theme";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://truthcall.vercel.app/api";
@@ -109,14 +110,16 @@ export default function ProfileScreen() {
     }
   }
 
-  async function handleVerifyOtp() {
+  async function handleVerifyOtp(overrideCode?: string) {
+    const finalCode = (overrideCode ?? code).trim();
+    if (finalCode.length !== 6 || authBusy) return;
     setAuthStatus(null);
     setAuthBusy(true);
     try {
       const res = await fetch(`${API_URL}/v1/auth/otp/verify`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phone.trim(), code: code.trim() })
+        body: JSON.stringify({ phone: phone.trim(), code: finalCode })
       });
       const data = (await res.json()) as { token?: string; error?: string };
       if (!res.ok || !data.token) throw new Error(data.error ?? "Verification failed");
@@ -317,22 +320,12 @@ export default function ProfileScreen() {
               <Text style={[styles.body, { color: theme.textSecondary }]}>
                 Enter the 6-digit code sent for {phone}.
               </Text>
-              <TextInput
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: theme.bg,
-                    color: theme.text,
-                    borderColor: theme.border,
-                    borderRadius: theme.controlRadius
-                  }
-                ]}
+              <OtpInput
                 value={code}
-                onChangeText={setCode}
-                placeholder="123456"
-                placeholderTextColor={theme.textMuted}
-                keyboardType="number-pad"
-                maxLength={6}
+                onChange={setCode}
+                onComplete={(completed) => void handleVerifyOtp(completed)}
+                theme={theme}
+                disabled={authBusy}
               />
               <View style={styles.toggleRow}>
                 <Pressable

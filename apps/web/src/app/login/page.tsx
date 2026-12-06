@@ -11,6 +11,7 @@ import { ShieldCheck, ArrowLeft, Mail, Smartphone } from "lucide-react";
 import { normalizePhoneNumber, type CountryCode } from "@truthcall/shared";
 import { apiFetch, setStoredToken } from "@/lib/api";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
+import { OtpInput } from "@/components/OtpInput";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -80,13 +81,14 @@ export default function LoginPage() {
     }
   }
 
-  async function verifyOtp(e: React.FormEvent) {
-    e.preventDefault();
+  async function submitOtpCode(rawCode: string) {
+    const finalCode = rawCode.trim();
+    if (finalCode.length !== 6 || busy) return;
     setError(null);
     setBusy(true);
     try {
       if (channel === "sms" && confirmationRef.current) {
-        const cred = await confirmationRef.current.confirm(code.trim());
+        const cred = await confirmationRef.current.confirm(finalCode);
         const idToken = await cred.user.getIdToken();
         const res = await apiFetch<{ token: string }>("/v1/auth/firebase", {
           method: "POST",
@@ -97,7 +99,7 @@ export default function LoginPage() {
       } else {
         const res = await apiFetch<{ token: string }>("/v1/auth/otp/verify", {
           method: "POST",
-          body: JSON.stringify({ phone, code })
+          body: JSON.stringify({ phone, code: finalCode })
         });
         setStoredToken(res.token);
         router.push("/dashboard");
@@ -107,6 +109,11 @@ export default function LoginPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function verifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    await submitOtpCode(code);
   }
 
   return (
@@ -194,14 +201,11 @@ export default function LoginPage() {
           <p className="tabular-nums text-xs font-medium text-[var(--tc-ink-2)]">
             Verifying <span className="font-semibold text-[var(--tc-ink)]">{phone}</span>
           </p>
-          <input
-            type="text"
+          <OtpInput
             value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="6-digit OTP code"
-            maxLength={6}
-            className="tabular-nums w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-3 text-center text-lg font-semibold tracking-widest text-[var(--tc-ink)] focus:border-[#0087FF] focus:outline-none"
-            required
+            onChange={setCode}
+            onComplete={(completed) => void submitOtpCode(completed)}
+            disabled={busy}
           />
           <button
             type="submit"
