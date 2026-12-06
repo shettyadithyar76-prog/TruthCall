@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { View, Text, Pressable, FlatList, StyleSheet } from "react-native";
 import { listOfflineSpam, upsertOfflineSpamBatch, type OfflineSpamRecord } from "../../services/offlineDb";
+import { useTheme } from "../../theme";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://truthcall.vercel.app/api";
 
 export default function BlocklistScreen() {
+  const { theme } = useTheme();
   const [items, setItems] = useState<OfflineSpamRecord[]>([]);
   const [status, setStatus] = useState<string | null>(null);
 
@@ -27,23 +29,47 @@ export default function BlocklistScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Offline Spam Blocklist</Text>
-      <Text style={styles.subtitle}>
+    <View style={[styles.container, { backgroundColor: theme.bg }]}>
+      <Text style={[styles.title, { color: theme.text }]}>Offline Spam Blocklist</Text>
+      <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
         Stored locally in SQLite so CallScreeningService blocks known scams with zero network latency.
       </Text>
-      <Pressable style={styles.button} onPress={syncNow}>
-        <Text style={styles.buttonText}>Sync Community Blocklist</Text>
+      <Pressable
+        style={[
+          styles.button,
+          {
+            backgroundColor: theme.accent,
+            borderColor: theme.mode === "light" ? theme.accent : theme.border,
+            borderRadius: theme.controlRadius
+          }
+        ]}
+        onPress={syncNow}
+      >
+        <Text style={[styles.buttonText, { color: theme.accentText }]}>Sync Community Blocklist</Text>
       </Pressable>
-      {status && <Text style={styles.status}>{status}</Text>}
+      {status && <Text style={[styles.status, { color: theme.textMuted }]}>{status}</Text>}
       <FlatList
         data={items}
         keyExtractor={(item) => item.phoneE164}
         renderItem={({ item }) => (
-          <View style={styles.row}>
-            <Text style={styles.phone}>{item.phoneE164}</Text>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{item.spamScore}/100</Text>
+          <View
+            style={[
+              styles.row,
+              {
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+                borderRadius: theme.cardRadius
+              }
+            ]}
+          >
+            <Text style={[styles.phone, { color: theme.text }]}>{item.phoneE164}</Text>
+            <View
+              style={[
+                styles.badge,
+                { backgroundColor: theme.spam, borderRadius: theme.controlRadius }
+              ]}
+            >
+              <Text style={[styles.badgeText, { color: theme.accentText }]}>{item.spamScore}/100</Text>
             </View>
           </View>
         )}
@@ -53,29 +79,25 @@ export default function BlocklistScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0a0a0c", padding: 24, gap: 12 },
-  title: { color: "#faf8f9", fontSize: 24, fontWeight: "500" },
-  subtitle: { color: "#e5e5e4", fontSize: 14, lineHeight: 20 },
+  container: { flex: 1, padding: 24, gap: 12 },
+  title: { fontSize: 24, fontWeight: "500" },
+  subtitle: { fontSize: 14, lineHeight: 20 },
   button: {
-    backgroundColor: "#16161a",
-    borderColor: "#222325",
     borderWidth: 1,
     paddingVertical: 14,
     alignItems: "center"
   },
-  buttonText: { color: "#fcfcfd", fontSize: 14, fontWeight: "500" },
-  status: { color: "#d6d6d5", fontSize: 13 },
+  buttonText: { fontSize: 14, fontWeight: "500" },
+  status: { fontSize: 13 },
   row: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#121315",
-    borderColor: "#222325",
     borderWidth: 1,
     padding: 14,
     marginBottom: 8
   },
-  phone: { color: "#faf8f9", fontWeight: "500", fontVariant: ["tabular-nums"] },
-  badge: { backgroundColor: "#c8303a", paddingHorizontal: 8, paddingVertical: 4 },
-  badgeText: { color: "#faf8f9", fontSize: 12, fontWeight: "500", fontVariant: ["tabular-nums"] }
+  phone: { fontWeight: "500", fontVariant: ["tabular-nums"] },
+  badge: { paddingHorizontal: 10, paddingVertical: 4 },
+  badgeText: { fontSize: 12, fontWeight: "500", fontVariant: ["tabular-nums"] }
 });

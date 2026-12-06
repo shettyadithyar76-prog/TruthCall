@@ -22,6 +22,7 @@ import {
   type SpamCategory
 } from "@truthcall/shared";
 import { apiFetch } from "@/lib/api";
+import { HomeLight } from "@/components/HomeLight";
 
 const CATEGORIES: SpamCategory[] = [
   "telemarketer",
@@ -248,7 +249,43 @@ export default function HomePage() {
   const isCaution = (result?.spamScore ?? 0) >= 30 && !isHighSpam;
 
   return (
-    <div className="space-y-24 pb-12">
+    <>
+      <HomeLight
+        phone={phone}
+        setPhone={setPhone}
+        country={country}
+        setCountry={setCountry}
+        loading={loading}
+        error={error}
+        result={result}
+        reportCategory={reportCategory}
+        setReportCategory={setReportCategory}
+        reportComment={reportComment}
+        setReportComment={setReportComment}
+        actionStatus={actionStatus}
+        suggestOpen={suggestOpen}
+        setSuggestOpen={setSuggestOpen}
+        suggestedName={suggestedName}
+        setSuggestedName={setSuggestedName}
+        spamFeed={spamFeed}
+        feedLoading={feedLoading}
+        smsSender={smsSender}
+        setSmsSender={setSmsSender}
+        smsText={smsText}
+        setSmsText={setSmsText}
+        smsResult={smsResult}
+        handleLookup={handleLookup}
+        handleQuickTry={handleQuickTry}
+        handleBlockNumber={handleBlockNumber}
+        handleSuggestName={handleSuggestName}
+        handleReport={handleReport}
+        loadSpamFeed={loadSpamFeed}
+        handleAnalyzeSms={handleAnalyzeSms}
+        categories={CATEGORIES}
+        testimonials={TESTIMONIALS}
+        faqs={FAQS}
+      />
+      <div className="hidden dark:block space-y-24 pb-12">
       {/* 3. Hero */}
       <section
         id="lookup"
@@ -855,6 +892,7 @@ export default function HomePage() {
           TruthCall
         </p>
       </footer>
-    </div>
+      </div>
+    </>
   );
 }

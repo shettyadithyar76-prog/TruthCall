@@ -1,23 +1,25 @@
 import { Tabs } from "expo-router";
+import { ThemeProvider, useTheme } from "../../theme";
 
-export default function TabLayout() {
+function TabsShell() {
+  const { theme } = useTheme();
   return (
     <Tabs
       screenOptions={{
         headerStyle: {
-          backgroundColor: "#121315",
-          borderBottomColor: "#222325",
+          backgroundColor: theme.surface,
+          borderBottomColor: theme.border,
           borderBottomWidth: 1
         },
-        headerTintColor: "#faf8f9",
+        headerTintColor: theme.text,
         headerTitleStyle: { fontWeight: "500" },
         tabBarStyle: {
-          backgroundColor: "#121315",
-          borderTopColor: "#222325",
+          backgroundColor: theme.surface,
+          borderTopColor: theme.border,
           borderTopWidth: 1
         },
-        tabBarActiveTintColor: "#faf8f9",
-        tabBarInactiveTintColor: "#d6d6d5"
+        tabBarActiveTintColor: theme.mode === "light" ? theme.accent : theme.text,
+        tabBarInactiveTintColor: theme.textMuted
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Lookup" }} />
@@ -25,5 +27,13 @@ export default function TabLayout() {
       <Tabs.Screen name="sms" options={{ title: "SMS Filter" }} />
       <Tabs.Screen name="profile" options={{ title: "Profile" }} />
     </Tabs>
+  );
+}
+
+export default function TabLayout() {
+  return (
+    <ThemeProvider>
+      <TabsShell />
+    </ThemeProvider>
   );
 }

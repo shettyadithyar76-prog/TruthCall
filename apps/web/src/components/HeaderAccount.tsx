@@ -62,7 +62,7 @@ export function HeaderAccount() {
     return (
       <Link
         href="/login"
-        className="tc-btn rounded-full bg-[#0087FF] px-4 py-1.5 font-semibold text-white hover:bg-[#0070D6] transition-colors"
+        className="tc-btn tc-sharp font-display rounded-full bg-[#0e7a5f] px-4 py-1.5 font-medium text-[#fcfcfd] hover:opacity-90 dark:border dark:border-[#222325] dark:bg-[#16161a] transition-opacity"
       >
         Sign In
       </Link>
