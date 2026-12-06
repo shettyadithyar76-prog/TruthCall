@@ -5,7 +5,8 @@ import * as schema from "./schema.js";
 export * from "./schema.js";
 
 export function createDb(connectionString: string) {
-  const client = postgres(connectionString);
+  // shortcut: disable prepared statements for PgBouncer/Neon pooler compatibility
+  const client = postgres(connectionString, { prepare: false });
   return {
     db: drizzle(client, { schema }),
     client
