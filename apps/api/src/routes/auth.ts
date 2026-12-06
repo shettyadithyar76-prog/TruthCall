@@ -41,7 +41,14 @@ export function registerAuthRoutes(
       expiresAt
     });
 
-    await otpProvider.sendOtp(normalized.e164, code);
+    try {
+      await otpProvider.sendOtp(normalized.e164, code);
+    } catch (err) {
+      request.log.error(err, "SMS OTP delivery failed");
+      return reply.code(502).send({
+        error: err instanceof Error ? err.message : "SMS OTP delivery failed"
+      });
+    }
 
     return reply.send({
       ok: true,

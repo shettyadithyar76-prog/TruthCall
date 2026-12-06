@@ -32,7 +32,8 @@ export class TwilioOtpProvider implements OtpProvider {
         Authorization: `Basic ${authHeader}`,
         "Content-Type": "application/x-www-form-urlencoded"
       },
-      body: body.toString()
+      body: body.toString(),
+      signal: AbortSignal.timeout(8000)
     });
 
     if (!response.ok) {
