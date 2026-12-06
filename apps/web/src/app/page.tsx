@@ -46,6 +46,8 @@ export default function LookupPage() {
   const [reportCategory, setReportCategory] = useState<SpamCategory>("scam");
   const [reportComment, setReportComment] = useState("");
   const [actionStatus, setActionStatus] = useState<string | null>(null);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestedName, setSuggestedName] = useState("");
 
   const [spamFeed, setSpamFeed] = useState<
     { phoneE164: string; spamScore: number; reportCount: number; topCategory: string | null }[]
@@ -93,6 +95,8 @@ export default function LookupPage() {
   async function runLookup(targetPhone: string, targetCountry: string) {
     setError(null);
     setActionStatus(null);
+    setSuggestOpen(false);
+    setSuggestedName("");
     setLoading(true);
     try {
       const encoded = encodeURIComponent(targetPhone.trim());
@@ -130,6 +134,27 @@ export default function LookupPage() {
       setActionStatus(`Added ${result.e164} to your personal blocklist.`);
     } catch (err) {
       setActionStatus(err instanceof Error ? err.message : "Sign in to block numbers.");
+    }
+  }
+
+  async function handleSuggestName(e: React.FormEvent) {
+    e.preventDefault();
+    if (!result || !suggestedName.trim()) return;
+    setActionStatus(null);
+    try {
+      await apiFetch("/v1/profiles/suggest", {
+        method: "POST",
+        body: JSON.stringify({
+          phone: result.e164,
+          displayName: suggestedName.trim()
+        })
+      });
+      setResult({ ...result, displayName: suggestedName.trim() });
+      setSuggestOpen(false);
+      setSuggestedName("");
+      setActionStatus("Caller name suggested. Thank you for helping the community.");
+    } catch (err) {
+      setActionStatus(err instanceof Error ? err.message : "Sign in to suggest a caller name.");
     }
   }
 
@@ -365,13 +390,44 @@ export default function LookupPage() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleBlockNumber}
-              className="tc-btn inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface)] py-2.5 text-sm font-semibold text-[var(--tc-ink)] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 transition-colors"
-            >
-              <Ban className="h-4 w-4" /> Block This Number
-            </button>
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                onClick={handleBlockNumber}
+                className="tc-btn inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface)] py-2.5 text-sm font-semibold text-[var(--tc-ink)] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 transition-colors"
+              >
+                <Ban className="h-4 w-4" /> Block
+              </button>
+              {!result.isVerified && !result.unlisted && (
+                <button
+                  type="button"
+                  onClick={() => setSuggestOpen((v) => !v)}
+                  className="tc-btn inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface)] py-2.5 text-sm font-semibold text-[#0087FF] hover:border-[#0087FF] transition-colors"
+                >
+                  Suggest Name
+                </button>
+              )}
+            </div>
+
+            {suggestOpen && !result.isVerified && !result.unlisted && (
+              <form onSubmit={handleSuggestName} className="flex gap-2">
+                <input
+                  type="text"
+                  value={suggestedName}
+                  onChange={(e) => setSuggestedName(e.target.value)}
+                  placeholder="Enter caller or business name"
+                  maxLength={80}
+                  className="flex-1 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-sm text-[var(--tc-ink)] focus:border-[#0087FF] focus:outline-none"
+                  required
+                />
+                <button
+                  type="submit"
+                  className="tc-btn rounded-xl bg-[#0087FF] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0070D6]"
+                >
+                  Save
+                </button>
+              </form>
+            )}
           </div>
 
           <form onSubmit={handleReport} className="tc-card p-6 space-y-4">

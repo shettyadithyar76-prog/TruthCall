@@ -52,6 +52,14 @@ export const UpdateProfileSchema = z.object({
   businessCategory: z.string().max(60).nullable().optional()
 });
 
+export const SuggestNameSchema = z.object({
+  phone: z.string().min(4).max(32),
+  defaultCountry: z.string().length(2).optional(),
+  displayName: z.string().min(1).max(80),
+  isBusiness: z.boolean().default(false),
+  businessCategory: z.string().max(60).nullable().optional()
+});
+
 export const BlocklistEntrySchema = z.object({
   phone: z.string().min(4).max(32),
   defaultCountry: z.string().length(2).optional(),

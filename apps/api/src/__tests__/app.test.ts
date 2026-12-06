@@ -33,6 +33,13 @@ describe("TruthCall API", () => {
     });
     expect(unauthReport.statusCode).toBe(401);
 
+    const unauthSuggest = await app.inject({
+      method: "POST",
+      url: "/v1/profiles/suggest",
+      payload: { phone: "+14155552671", displayName: "Community Tag" }
+    });
+    expect(unauthSuggest.statusCode).toBe(401);
+
     await app.close();
   });
 

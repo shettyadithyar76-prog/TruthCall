@@ -4,6 +4,7 @@ import { personalBlocklists, phoneProfiles, users, type TruthCallDb } from "@tru
 import {
   BlocklistEntrySchema,
   normalizePhoneNumber,
+  SuggestNameSchema,
   UpdateProfileSchema,
   type CountryCode
 } from "@truthcall/shared";
@@ -117,6 +118,56 @@ export function registerProfileRoutes(
 
     await cache.del(`lookup:${user.phoneE164}`);
     return reply.send({ ok: true, unlisted: true, phoneE164: user.phoneE164 });
+  });
+
+  app.post("/v1/profiles/suggest", { preHandler: [requireAuth] }, async (request, reply) => {
+    const parsed = SuggestNameSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "Invalid name suggestion", details: parsed.error.flatten() });
+    }
+
+    const normalized = normalizePhoneNumber(
+      parsed.data.phone,
+      parsed.data.defaultCountry as CountryCode | undefined
+    );
+    if (!normalized) {
+      return reply.code(400).send({ error: "Invalid phone number" });
+    }
+
+    const [existing] = await db
+      .select()
+      .from(phoneProfiles)
+      .where(eq(phoneProfiles.phoneE164, normalized.e164))
+      .limit(1);
+
+    if (existing?.isVerified || existing?.isUnlisted) {
+      return reply.code(409).send({ error: "Number is verified or unlisted by its owner" });
+    }
+
+    const [saved] = await db
+      .insert(phoneProfiles)
+      .values({
+        phoneE164: normalized.e164,
+        displayName: parsed.data.displayName.trim(),
+        isBusiness: parsed.data.isBusiness,
+        businessCategory: parsed.data.isBusiness ? (parsed.data.businessCategory ?? null) : null,
+        isVerified: false,
+        isUnlisted: false,
+        updatedAt: new Date()
+      })
+      .onConflictDoUpdate({
+        target: phoneProfiles.phoneE164,
+        set: {
+          displayName: parsed.data.displayName.trim(),
+          isBusiness: parsed.data.isBusiness,
+          businessCategory: parsed.data.isBusiness ? (parsed.data.businessCategory ?? null) : null,
+          updatedAt: new Date()
+        }
+      })
+      .returning();
+
+    await cache.del(`lookup:${normalized.e164}`);
+    return reply.code(201).send({ profile: saved });
   });
 
   app.get("/v1/blocklist", { preHandler: [requireAuth] }, async (request, reply) => {
