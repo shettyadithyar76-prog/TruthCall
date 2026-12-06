@@ -6,7 +6,7 @@ import type { TruthCallDb } from "@truthcall/db";
 import type { AppConfig } from "./config.js";
 import type { CacheClient } from "./services/cache.js";
 import type { LookupEnrichmentProvider } from "./services/enrichment.js";
-import type { OtpProvider } from "./services/otp.js";
+import { createEmailOtpProvider, type EmailOtpProvider, type OtpProvider } from "./services/otp.js";
 import { createAuthGuard } from "./plugins/auth.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerLookupRoutes } from "./routes/lookup.js";
@@ -20,6 +20,7 @@ export interface BuildAppDeps {
   db: TruthCallDb;
   cache: CacheClient;
   otpProvider: OtpProvider;
+  emailOtpProvider?: EmailOtpProvider;
   enrichmentProvider?: LookupEnrichmentProvider;
 }
 
@@ -35,9 +36,11 @@ export async function buildApp(deps: BuildAppDeps) {
 
   const requireAuth = createAuthGuard(deps.db);
 
+  const emailOtpProvider = deps.emailOtpProvider ?? createEmailOtpProvider(deps.config);
+
   async function registerAllRoutes(instance: FastifyInstance) {
     instance.get("/health", async () => ({ ok: true, service: "truthcall-api" }));
-    registerAuthRoutes(instance, deps.db, deps.otpProvider);
+    registerAuthRoutes(instance, deps.db, deps.otpProvider, emailOtpProvider);
     registerLookupRoutes(instance, deps.db, deps.cache, deps.enrichmentProvider);
     registerReportRoutes(instance, deps.db, deps.cache, requireAuth);
     registerProfileRoutes(instance, deps.db, deps.cache, requireAuth);

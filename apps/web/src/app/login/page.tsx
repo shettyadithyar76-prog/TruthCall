@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, ArrowLeft } from "lucide-react";
+import { ShieldCheck, ArrowLeft, Mail, Smartphone } from "lucide-react";
 import { apiFetch, setStoredToken } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [channel, setChannel] = useState<"email" | "sms">("email");
   const [country, setCountry] = useState("US");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"request" | "verify">("request");
   const [message, setMessage] = useState<string | null>(null);
@@ -19,13 +21,23 @@ export default function LoginPage() {
     setError(null);
     setMessage(null);
     try {
-      const res = await apiFetch<{ phoneE164: string }>("/v1/auth/otp/request", {
-        method: "POST",
-        body: JSON.stringify({ phone, defaultCountry: country })
-      });
-      setPhone(res.phoneE164);
-      setStep("verify");
-      setMessage("OTP sent. In local dev mode, check the API server log for your 6-digit code.");
+      if (channel === "email") {
+        const res = await apiFetch<{ phoneE164: string; email: string }>("/v1/auth/otp/email/request", {
+          method: "POST",
+          body: JSON.stringify({ email: email.trim(), phone, defaultCountry: country })
+        });
+        setPhone(res.phoneE164);
+        setStep("verify");
+        setMessage(`6-digit OTP sent to ${res.email}.`);
+      } else {
+        const res = await apiFetch<{ phoneE164: string }>("/v1/auth/otp/request", {
+          method: "POST",
+          body: JSON.stringify({ phone, defaultCountry: country })
+        });
+        setPhone(res.phoneE164);
+        setStep("verify");
+        setMessage("OTP sent. Check your SMS (or server logs in console mode).");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to send OTP");
     }
@@ -53,13 +65,49 @@ export default function LoginPage() {
           <ShieldCheck className="h-5 w-5" />
         </span>
         <div>
-          <h1 className="text-xl font-bold text-[var(--tc-ink)]">Sign in with Phone OTP</h1>
-          <p className="text-xs text-[var(--tc-ink-muted)]">Claim your Caller ID profile or manage your blocklist</p>
+          <h1 className="text-xl font-bold text-[var(--tc-ink)]">Sign in to TruthCall</h1>
+          <p className="text-xs text-[var(--tc-ink-muted)]">Verify via Email OTP (FreeResend) or Phone SMS</p>
         </div>
       </div>
 
       {step === "request" ? (
         <form onSubmit={requestOtp} className="mt-6 space-y-4">
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] p-1">
+            <button
+              type="button"
+              onClick={() => setChannel("email")}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors ${
+                channel === "email"
+                  ? "bg-[var(--tc-surface)] text-[#0087FF] shadow-xs"
+                  : "text-[var(--tc-ink-muted)] hover:text-[var(--tc-ink)]"
+              }`}
+            >
+              <Mail className="h-3.5 w-3.5" /> Email OTP
+            </button>
+            <button
+              type="button"
+              onClick={() => setChannel("sms")}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors ${
+                channel === "sms"
+                  ? "bg-[var(--tc-surface)] text-[#0087FF] shadow-xs"
+                  : "text-[var(--tc-ink-muted)] hover:text-[var(--tc-ink)]"
+              }`}
+            >
+              <Smartphone className="h-3.5 w-3.5" /> Phone SMS
+            </button>
+          </div>
+
+          {channel === "email" && (
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-3 text-sm text-[var(--tc-ink)] focus:border-[#0087FF] focus:outline-none"
+              required
+            />
+          )}
+
           <div className="flex gap-2">
             <select
               value={country}

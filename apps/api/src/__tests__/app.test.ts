@@ -40,6 +40,13 @@ describe("TruthCall API", () => {
     });
     expect(unauthSuggest.statusCode).toBe(401);
 
+    const invalidEmailOtp = await app.inject({
+      method: "POST",
+      url: "/v1/auth/otp/email/request",
+      payload: { email: "not-an-email", phone: "+14155552671" }
+    });
+    expect(invalidEmailOtp.statusCode).toBe(400);
+
     await app.close();
   });
 

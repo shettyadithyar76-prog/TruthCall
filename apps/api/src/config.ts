@@ -9,6 +9,9 @@ export interface AppConfig {
   twilioAuthToken?: string;
   twilioFromNumber?: string;
   numverifyApiKey?: string;
+  resendApiKey?: string;
+  resendBaseUrl: string;
+  emailFrom: string;
 }
 
 export function loadConfig(): AppConfig {
@@ -31,6 +34,9 @@ export function loadConfig(): AppConfig {
     twilioAccountSid: process.env.TWILIO_ACCOUNT_SID,
     twilioAuthToken: process.env.TWILIO_AUTH_TOKEN,
     twilioFromNumber: process.env.TWILIO_FROM_NUMBER,
-    numverifyApiKey: process.env.NUMVERIFY_API_KEY
+    numverifyApiKey: process.env.NUMVERIFY_API_KEY,
+    resendApiKey: process.env.RESEND_API_KEY,
+    resendBaseUrl: (process.env.RESEND_BASE_URL ?? "https://api.resend.com").replace(/\/$/, ""),
+    emailFrom: process.env.EMAIL_FROM ?? "TruthCall <onboarding@resend.dev>"
   };
 }

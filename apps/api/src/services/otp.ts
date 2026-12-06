@@ -57,3 +57,50 @@ export function createOtpProvider(config: AppConfig): OtpProvider {
   }
   return new ConsoleOtpProvider();
 }
+
+export interface EmailOtpProvider {
+  sendEmailOtp(email: string, phoneE164: string, code: string): Promise<void>;
+}
+
+export class ConsoleEmailOtpProvider implements EmailOtpProvider {
+  async sendEmailOtp(email: string, phoneE164: string, code: string): Promise<void> {
+    console.log(`[TruthCall Email OTP] ${email} (${phoneE164}) -> ${code}`);
+  }
+}
+
+export class ResendEmailOtpProvider implements EmailOtpProvider {
+  constructor(
+    private readonly apiKey: string,
+    private readonly baseUrl: string,
+    private readonly from: string
+  ) {}
+
+  async sendEmailOtp(email: string, phoneE164: string, code: string): Promise<void> {
+    const response = await fetch(`${this.baseUrl}/emails`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: this.from,
+        to: [email],
+        subject: `Your TruthCall verification code: ${code}`,
+        text: `Your TruthCall verification code for ${phoneE164} is ${code}. It expires in 10 minutes.`
+      }),
+      signal: AbortSignal.timeout(8000)
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(`Email OTP delivery failed (${response.status}): ${text}`);
+    }
+  }
+}
+
+export function createEmailOtpProvider(config: AppConfig): EmailOtpProvider {
+  if (config.resendApiKey) {
+    return new ResendEmailOtpProvider(config.resendApiKey, config.resendBaseUrl, config.emailFrom);
+  }
+  return new ConsoleEmailOtpProvider();
+}

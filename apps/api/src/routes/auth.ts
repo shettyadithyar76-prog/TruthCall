@@ -2,14 +2,21 @@ import { randomInt } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { otpChallenges, users, type TruthCallDb } from "@truthcall/db";
-import { normalizePhoneNumber, RequestOtpSchema, VerifyOtpSchema, type CountryCode } from "@truthcall/shared";
-import type { OtpProvider } from "../services/otp.js";
+import {
+  normalizePhoneNumber,
+  RequestEmailOtpSchema,
+  RequestOtpSchema,
+  VerifyOtpSchema,
+  type CountryCode
+} from "@truthcall/shared";
+import type { EmailOtpProvider, OtpProvider } from "../services/otp.js";
 import { sha256Hex } from "../services/cache.js";
 
 export function registerAuthRoutes(
   app: FastifyInstance,
   db: TruthCallDb,
-  otpProvider: OtpProvider
+  otpProvider: OtpProvider,
+  emailOtpProvider?: EmailOtpProvider
 ) {
   app.post("/v1/auth/otp/request", async (request, reply) => {
     const parsed = RequestOtpSchema.safeParse(request.body);
@@ -38,6 +45,43 @@ export function registerAuthRoutes(
 
     return reply.send({
       ok: true,
+      phoneE164: normalized.e164,
+      expiresAt: expiresAt.toISOString()
+    });
+  });
+
+  app.post("/v1/auth/otp/email/request", async (request, reply) => {
+    const parsed = RequestEmailOtpSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "Invalid email OTP request", details: parsed.error.flatten() });
+    }
+
+    const normalized = normalizePhoneNumber(
+      parsed.data.phone,
+      parsed.data.defaultCountry as CountryCode | undefined
+    );
+    if (!normalized) {
+      return reply.code(400).send({ error: "Invalid phone number" });
+    }
+
+    const code = String(randomInt(100000, 1000000));
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await db.insert(otpChallenges).values({
+      phoneE164: normalized.e164,
+      codeHash: sha256Hex(code),
+      expiresAt
+    });
+
+    if (emailOtpProvider) {
+      await emailOtpProvider.sendEmailOtp(parsed.data.email, normalized.e164, code);
+    } else {
+      console.log(`[TruthCall Email OTP] ${parsed.data.email} (${normalized.e164}) -> ${code}`);
+    }
+
+    return reply.send({
+      ok: true,
+      email: parsed.data.email,
       phoneE164: normalized.e164,
       expiresAt: expiresAt.toISOString()
     });

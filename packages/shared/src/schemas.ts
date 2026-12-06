@@ -33,6 +33,12 @@ export const RequestOtpSchema = z.object({
   defaultCountry: z.string().length(2).optional()
 });
 
+export const RequestEmailOtpSchema = z.object({
+  email: z.string().email(),
+  phone: z.string().min(4).max(32),
+  defaultCountry: z.string().length(2).optional()
+});
+
 export const VerifyOtpSchema = z.object({
   phone: z.string().min(4).max(32),
   defaultCountry: z.string().length(2).optional(),
