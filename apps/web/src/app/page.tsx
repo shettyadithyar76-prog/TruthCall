@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   BadgeCheck,
   Ban,
@@ -12,9 +13,14 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
-  ShieldCheck
+  Terminal
 } from "lucide-react";
-import { analyzeSmsSpam, type LookupResponse, type SmsAnalysisResult, type SpamCategory } from "@truthcall/shared";
+import {
+  analyzeSmsSpam,
+  type LookupResponse,
+  type SmsAnalysisResult,
+  type SpamCategory
+} from "@truthcall/shared";
 import { apiFetch } from "@/lib/api";
 
 const CATEGORIES: SpamCategory[] = [
@@ -27,17 +33,69 @@ const CATEGORIES: SpamCategory[] = [
   "other"
 ];
 
+const TESTIMONIALS = [
+  {
+    quote:
+      "We replaced proprietary caller-ID apps across our engineering team with self-hosted TruthCall. Zero address-book uploads, fast Postgres lookups, and full control over our blocklist.",
+    name: "Aarav Mehta",
+    role: "Infrastructure Lead, Pune",
+    initials: "AM"
+  },
+  {
+    quote:
+      "Having an open-source CallScreeningService on Android that syncs community spam scores offline means robocalls never even ring.",
+    name: "Elena Rostova",
+    role: "Mobile Security Researcher",
+    initials: "ER"
+  },
+  {
+    quote:
+      "The time-decay scoring prevents recycled phone numbers from staying blacklisted forever, while active scam campaigns hit high risk within minutes.",
+    name: "Marcus Vance",
+    role: "VoIP Systems Architect",
+    initials: "MV"
+  }
+];
+
+const FAQS = [
+  {
+    q: "Does TruthCall upload or scrape my contacts?",
+    a: "Never. Unlike proprietary caller-ID apps, TruthCall never reads or uploads your phonebook. Caller names come strictly from opt-in OTP-verified profiles, community Suggest Name tags, and optional carrier lookups."
+  },
+  {
+    q: "Why do some personal numbers show Unknown Caller?",
+    a: "Because we do not scrape private contact lists. Numbers appear with names when their owner claims an opt-in profile on /dashboard or when a signed-in user tags it via Suggest Name."
+  },
+  {
+    q: "How is the 0–100 spam score calculated?",
+    a: "Each report is weighted by reporter trust and decays exponentially with a 30-day half-life, so active scam campaigns score high while stale reports fade naturally."
+  },
+  {
+    q: "How does authentication work without paid SMS?",
+    a: "You can sign in using Email OTP (via Resend or self-hosted FreeResend) or Phone SMS OTP (console mode in dev, Twilio in production)."
+  },
+  {
+    q: "Can I self-host TruthCall on my own server?",
+    a: "Yes. TruthCall is licensed under AGPL-3.0 and ships with Dockerfiles, docker-compose.yml, and Drizzle migrations for any PostgreSQL database."
+  },
+  {
+    q: "Can I connect TruthCall to Home Assistant or bots?",
+    a: "Yes. Create an X-API-Key token and register HMAC-SHA256 signed webhooks on /dashboard to receive alerts on new reports or high-spam thresholds."
+  }
+];
+
 function getInitials(name: string | null): string {
   if (!name) return "?";
-  const parts = name.trim().split(/\s+/);
-  return parts
+  return name
+    .trim()
+    .split(/\s+/)
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
 }
 
-export default function LookupPage() {
-  const [phone, setPhone] = useState("");
+export default function HomePage() {
+  const [phone, setPhone] = useState("+1 415 858 6273");
   const [country, setCountry] = useState("US");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,40 +115,6 @@ export default function LookupPage() {
   const [smsSender, setSmsSender] = useState("");
   const [smsText, setSmsText] = useState("");
   const [smsResult, setSmsResult] = useState<SmsAnalysisResult | null>(null);
-
-  async function loadSpamFeed() {
-    setFeedLoading(true);
-    try {
-      const data = await apiFetch<{
-        items: { phoneE164: string; spamScore: number; reportCount: number; topCategory: string | null }[];
-      }>("/v1/sync/blocklist?minScore=1&limit=6");
-      setSpamFeed(data.items ?? []);
-    } catch {
-      setSpamFeed([]);
-    } finally {
-      setFeedLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    void loadSpamFeed();
-  }, []);
-
-  async function handleAnalyzeSms(e: React.FormEvent) {
-    e.preventDefault();
-    let senderScore = 0;
-    if (smsSender.trim()) {
-      try {
-        const senderLookup = await apiFetch<LookupResponse>(
-          `/v1/lookup/${encodeURIComponent(smsSender.trim())}?country=${country}`
-        );
-        senderScore = senderLookup.spamScore;
-      } catch {
-        senderScore = 0;
-      }
-    }
-    setSmsResult(analyzeSmsSpam(smsText, senderScore));
-  }
 
   async function runLookup(targetPhone: string, targetCountry: string) {
     setError(null);
@@ -115,9 +139,10 @@ export default function LookupPage() {
     await runLookup(phone, country);
   }
 
-  async function handleQuickTry(sample: string) {
+  async function handleQuickTry(sample: string, c: string) {
+    setCountry(c);
     setPhone(sample);
-    await runLookup(sample, "US");
+    await runLookup(sample, c);
   }
 
   async function handleBlockNumber() {
@@ -185,395 +210,651 @@ export default function LookupPage() {
     }
   }
 
+  async function loadSpamFeed() {
+    setFeedLoading(true);
+    try {
+      const data = await apiFetch<{
+        items: { phoneE164: string; spamScore: number; reportCount: number; topCategory: string | null }[];
+      }>("/v1/sync/blocklist?minScore=1&limit=6");
+      setSpamFeed(data.items ?? []);
+    } catch {
+      setSpamFeed([]);
+    } finally {
+      setFeedLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadSpamFeed();
+  }, []);
+
+  async function handleAnalyzeSms(e: React.FormEvent) {
+    e.preventDefault();
+    let senderScore = 0;
+    if (smsSender.trim()) {
+      try {
+        const senderLookup = await apiFetch<LookupResponse>(
+          `/v1/lookup/${encodeURIComponent(smsSender.trim())}?country=${country}`
+        );
+        senderScore = senderLookup.spamScore;
+      } catch {
+        senderScore = 0;
+      }
+    }
+    setSmsResult(analyzeSmsSpam(smsText, senderScore));
+  }
+
   const isHighSpam = (result?.spamScore ?? 0) >= 70;
   const isCaution = (result?.spamScore ?? 0) >= 30 && !isHighSpam;
 
   return (
-    <div className="space-y-8">
-      <section className="tc-card overflow-hidden bg-gradient-to-b from-[var(--tc-hero-from)] via-[var(--tc-surface)] to-[var(--tc-surface)] p-8 sm:p-10">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0087FF]/12 px-3 py-1 text-xs font-semibold text-[#0087FF] dark:text-[#38bdf8]">
-            <ShieldCheck className="h-3.5 w-3.5" /> Open-Source Caller ID
-          </span>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-[var(--tc-ink)] sm:text-4xl">
-            Know who’s calling before you pick up
+    <div className="space-y-24 pb-12">
+      {/* 3. Hero */}
+      <section
+        id="lookup"
+        className="grid items-center gap-12 pt-10 pb-8 lg:grid-cols-12 lg:pt-20 lg:pb-14"
+      >
+        <div className="space-y-7 lg:col-span-6">
+          <h1 className="text-[48px] leading-[1.04] font-medium tracking-tight text-[var(--tc-ink)] sm:text-[56px] lg:text-[74px]">
+            Know who is calling before you pick up.
           </h1>
-          <p className="mt-3 text-base text-[var(--tc-ink-2)]">
-            Look up any phone number for opt-in verified caller names and real-time community spam scores—with zero address-book scraping.
+          <p className="max-w-xl text-base leading-relaxed text-[var(--tc-ink-2)]">
+            Opt-in verified caller ID and real-time community spam protection. Built open-source with zero contact-book scraping.
           </p>
 
-          <form
-            onSubmit={handleLookup}
-            className="mt-7 flex flex-col gap-2.5 rounded-2xl border border-[var(--tc-border)] bg-[var(--tc-surface)] p-2 shadow-sm sm:flex-row sm:items-center"
-          >
-            <select
-              value={country}
-              onChange={(e) => setCountry(e.target.value)}
-              aria-label="Default Country"
-              className="rounded-xl bg-[var(--tc-surface-soft)] px-3 py-3 text-sm font-medium text-[var(--tc-ink)] focus:outline-none"
+          <div className="flex flex-wrap gap-3">
+            <a
+              href="#lookup-input"
+              className="tc-btn tc-sharp inline-flex items-center justify-center border border-[var(--tc-border)] bg-[#0087FF] dark:bg-[#16161a] px-6 py-3 text-sm font-medium text-white hover:opacity-90 transition-opacity"
             >
-              <option value="US">US (+1)</option>
-              <option value="IN">IN (+91)</option>
-              <option value="GB">GB (+44)</option>
-              <option value="DE">DE (+49)</option>
-              <option value="AU">AU (+61)</option>
-            </select>
-            <div className="flex flex-1 items-center gap-2 px-2">
-              <Phone className="h-4 w-4 shrink-0 text-[var(--tc-ink-muted)]" />
-              <input
-                type="text"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Search phone number (e.g. +1 415 555 2671)"
-                className="tabular-nums w-full bg-transparent py-2.5 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)] focus:outline-none"
-                required
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="tc-btn inline-flex items-center justify-center gap-2 rounded-xl bg-[#0087FF] px-6 py-3 text-sm font-semibold text-white hover:bg-[#0070D6] disabled:opacity-60 transition-colors"
+              Search a number
+            </a>
+            <Link
+              href="/dashboard"
+              className="tc-btn tc-sharp inline-flex items-center justify-center border border-[var(--tc-border)] bg-[var(--tc-surface)] px-6 py-3 text-sm font-medium text-[var(--tc-ink)] hover:border-[var(--tc-ink-muted)] transition-colors"
             >
-              <Search className="h-4 w-4" />
-              {loading ? "Searching..." : "Search"}
-            </button>
-          </form>
-
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-[var(--tc-ink-muted)]">
-            <span>Try:</span>
-            <button
-              type="button"
-              onClick={() => handleQuickTry("+1 415 555 2671")}
-              className="tabular-nums rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface)] px-3 py-1 font-medium text-[var(--tc-ink)] hover:border-[#0087FF] hover:text-[#0087FF] transition-colors"
-            >
-              +1 415 555 2671
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickTry("+1 800 555 0199")}
-              className="tabular-nums rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface)] px-3 py-1 font-medium text-[var(--tc-ink)] hover:border-[#e11d48] hover:text-[#e11d48] transition-colors"
-            >
-              +1 800 555 0199
-            </button>
+              Open Dashboard
+            </Link>
           </div>
 
-          {error && (
-            <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-950/40 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">
-              {error}
+          <div className="pt-4 space-y-4">
+            <p className="text-xs uppercase tracking-wider text-[var(--tc-ink-muted)]">
+              Open-source caller intelligence, zero data harvesting
             </p>
-          )}
+            <div className="grid grid-cols-3 gap-6 border-t border-[var(--tc-border)] pt-5">
+              <div>
+                <p className="tabular-nums text-2xl font-medium text-[var(--tc-ink)]">0</p>
+                <p className="text-xs text-[var(--tc-ink-muted)]">contacts scraped</p>
+              </div>
+              <div>
+                <p className="tabular-nums text-2xl font-medium text-[var(--tc-ink)]">30d</p>
+                <p className="text-xs text-[var(--tc-ink-muted)]">spam decay</p>
+              </div>
+              <div>
+                <p className="tabular-nums text-2xl font-medium text-[var(--tc-ink)]">100%</p>
+                <p className="text-xs text-[var(--tc-ink-muted)]">AGPL-3.0</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Browser-Framed Interactive Product UI over #c8303a glow */}
+        <div className="relative lg:col-span-6">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-6 opacity-0 dark:opacity-100"
+            style={{
+              background:
+                "radial-gradient(circle at 55% 45%, rgba(200, 48, 58, 0.35), transparent 65%)"
+            }}
+          />
+
+          <div className="tc-card relative overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-2.5 text-xs text-[var(--tc-ink-muted)]">
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[var(--tc-border)]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[var(--tc-border)]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[var(--tc-border)]" />
+              </div>
+              <span className="tabular-nums">truthcall.vercel.app/lookup</span>
+              <span className="w-8" />
+            </div>
+
+            <div className="p-6 space-y-5">
+              <form onSubmit={handleLookup} className="flex flex-col gap-2 sm:flex-row">
+                <select
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  aria-label="Country"
+                  className="tc-sharp border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2.5 text-sm text-[var(--tc-ink)] focus:outline-none"
+                >
+                  <option value="US">US (+1)</option>
+                  <option value="IN">IN (+91)</option>
+                  <option value="GB">GB (+44)</option>
+                  <option value="DE">DE (+49)</option>
+                  <option value="AU">AU (+61)</option>
+                </select>
+                <div className="tc-sharp flex flex-1 items-center gap-2 border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3">
+                  <Phone className="h-4 w-4 shrink-0 text-[var(--tc-ink-muted)]" />
+                  <input
+                    id="lookup-input"
+                    type="text"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+1 415 858 6273"
+                    className="tabular-nums w-full bg-transparent py-2.5 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)] focus:outline-none"
+                    required
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="tc-btn tc-sharp inline-flex items-center justify-center gap-2 border border-[var(--tc-border)] bg-[#0087FF] dark:bg-[#16161a] px-5 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
+                >
+                  <Search className="h-4 w-4" />
+                  {loading ? "..." : "Search"}
+                </button>
+              </form>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--tc-ink-muted)]">
+                <span>Try:</span>
+                <button
+                  type="button"
+                  onClick={() => handleQuickTry("+1 415 858 6273", "US")}
+                  className="tc-sharp tabular-nums border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-2.5 py-1 text-[var(--tc-ink-2)] hover:text-[var(--tc-ink)]"
+                >
+                  +1 415 858 6273
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickTry("+1 800 555 0199", "US")}
+                  className="tc-sharp tabular-nums border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-2.5 py-1 text-[var(--tc-ink-2)] hover:text-[var(--tc-ink)]"
+                >
+                  +1 800 555 0199
+                </button>
+              </div>
+
+              {error && (
+                <p className="border border-[#c8303a] bg-[#c8303a]/10 px-3 py-2 text-xs text-[var(--tc-ink)]">
+                  {error}
+                </p>
+              )}
+
+              {result ? (
+                <div className="space-y-4 border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="tc-sharp flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--tc-border)] bg-[var(--tc-surface)] text-sm font-medium text-[var(--tc-ink)]">
+                        {result.unlisted ? (
+                          <EyeOff className="h-5 w-5" />
+                        ) : result.isBusiness ? (
+                          <Building2 className="h-5 w-5" />
+                        ) : (
+                          getInitials(result.displayName)
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="tabular-nums text-xs text-[var(--tc-ink-muted)]">
+                          {result.country ?? "INTL"} · {result.e164}
+                        </p>
+                        <h2 className="flex items-center gap-1.5 truncate text-xl font-medium text-[var(--tc-ink)]">
+                          {result.unlisted
+                            ? "Unlisted Number"
+                            : result.displayName ?? "Unknown Caller"}
+                          {result.isVerified && <BadgeCheck className="h-4 w-4 text-[#0087FF]" />}
+                        </h2>
+                      </div>
+                    </div>
+                    <span
+                      className={`tabular-nums px-2.5 py-1 text-xs font-medium ${
+                        isHighSpam
+                          ? "bg-[#c8303a] text-white"
+                          : isCaution
+                          ? "bg-amber-600 text-white"
+                          : "bg-emerald-600/20 text-emerald-400"
+                      }`}
+                    >
+                      {result.spamScore}/100
+                    </span>
+                  </div>
+
+                  {(result.carrier || result.lineType || result.businessCategory) && (
+                    <div className="flex flex-wrap gap-1.5 text-xs">
+                      {result.businessCategory && (
+                        <span className="border border-[var(--tc-border)] bg-[var(--tc-surface)] px-2.5 py-0.5 text-[var(--tc-ink-2)]">
+                          {result.businessCategory}
+                        </span>
+                      )}
+                      {result.carrier && (
+                        <span className="border border-[var(--tc-border)] bg-[var(--tc-surface)] px-2.5 py-0.5 text-[var(--tc-ink-2)]">
+                          {result.carrier}
+                        </span>
+                      )}
+                      {result.lineType && (
+                        <span className="border border-[var(--tc-border)] bg-[var(--tc-surface)] px-2.5 py-0.5 capitalize text-[var(--tc-ink-2)]">
+                          {result.lineType}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5">
+                    <div className="h-1.5 w-full bg-[var(--tc-border)]">
+                      <div
+                        className={`h-full ${
+                          isHighSpam ? "bg-[#c8303a]" : isCaution ? "bg-amber-500" : "bg-emerald-500"
+                        }`}
+                        style={{ width: `${Math.max(4, result.spamScore)}%` }}
+                      />
+                    </div>
+                    <p className="tabular-nums text-xs text-[var(--tc-ink-muted)]">
+                      {result.reportCount} community reports
+                    </p>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={handleBlockNumber}
+                      className="tc-btn tc-sharp inline-flex flex-1 items-center justify-center gap-1.5 border border-[var(--tc-border)] bg-[var(--tc-surface)] py-2 text-xs font-medium text-[var(--tc-ink)] hover:border-[#c8303a]"
+                    >
+                      <Ban className="h-3.5 w-3.5" /> Block
+                    </button>
+                    {!result.isVerified && !result.unlisted && (
+                      <button
+                        type="button"
+                        onClick={() => setSuggestOpen((v) => !v)}
+                        className="tc-btn tc-sharp flex-1 border border-[var(--tc-border)] bg-[var(--tc-surface)] py-2 text-xs font-medium text-[var(--tc-ink)] hover:border-[var(--tc-ink-muted)]"
+                      >
+                        Suggest Name
+                      </button>
+                    )}
+                  </div>
+
+                  {suggestOpen && !result.isVerified && !result.unlisted && (
+                    <form onSubmit={handleSuggestName} className="flex gap-2">
+                      <input
+                        type="text"
+                        value={suggestedName}
+                        onChange={(e) => setSuggestedName(e.target.value)}
+                        placeholder="Caller or business name"
+                        maxLength={80}
+                        className="tc-sharp flex-1 border border-[var(--tc-border)] bg-[var(--tc-surface)] px-3 py-1.5 text-xs text-[var(--tc-ink)] focus:outline-none"
+                        required
+                      />
+                      <button
+                        type="submit"
+                        className="tc-sharp border border-[var(--tc-border)] bg-[#16161a] px-3 py-1.5 text-xs font-medium text-white"
+                      >
+                        Save
+                      </button>
+                    </form>
+                  )}
+
+                  {actionStatus && (
+                    <p className="text-xs text-[var(--tc-ink-2)]">{actionStatus}</p>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-3 border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="tabular-nums text-base font-medium text-[var(--tc-ink)]">
+                      +1 415 858 6273
+                    </span>
+                    <span className="bg-emerald-600/20 px-2 py-0.5 text-xs font-medium text-emerald-400">
+                      Safe · 0/100
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--tc-ink-muted)]">
+                    Carrier: AT&amp;T Mobility LLC · Type: Mobile
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Floating Scam Alert Card */}
+          <div className="tc-card mt-4 flex items-center justify-between gap-4 px-4 py-3 sm:absolute sm:-bottom-5 sm:-left-6 sm:mt-0 sm:w-80">
+            <span className="tabular-nums text-sm font-medium text-[var(--tc-ink)]">
+              +1 800 555 0199
+            </span>
+            <span className="inline-flex items-center gap-1.5 bg-[#c8303a] px-2.5 py-1 text-xs font-medium text-white tabular-nums">
+              <ShieldAlert className="h-3.5 w-3.5" /> 84/100 Scam
+            </span>
+          </div>
         </div>
       </section>
 
-      {!result ? (
-        <section className="grid gap-5 md:grid-cols-2">
-          <div className="tc-card tc-card-interactive p-6">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#0087FF]/10 text-base font-bold text-[#0087FF]">
-                AD
-              </div>
-              <div>
-                <p className="flex items-center gap-1.5 font-semibold text-[var(--tc-ink)]">
-                  Verified Caller <BadgeCheck className="h-4 w-4 text-[#0087FF]" />
-                </p>
-                <p className="tabular-nums text-xs text-[var(--tc-ink-muted)]">+1 415 555 2671 • US</p>
-              </div>
-              <span className="ml-auto rounded-full bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                Safe • 0/100
-              </span>
-            </div>
-            <p className="mt-4 text-sm text-[var(--tc-ink-2)]">
-              Numbers claimed via OTP show verified names and business categories, with instant unlist controls.
+      {/* 4. Features (3 alternating rows) */}
+      <section id="features" className="space-y-24 pt-10">
+        {/* Row 1: Report Spam */}
+        <div className="grid items-center gap-10 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-5">
+            <p className="text-xs uppercase tracking-wider text-[var(--tc-ink-muted)]">
+              01 · Caller Intelligence
+            </p>
+            <h2 className="text-3xl font-medium text-[var(--tc-ink)]">
+              Opt-in identity and community spam reporting
+            </h2>
+            <p className="text-base leading-relaxed text-[var(--tc-ink-2)]">
+              Claim your own number via Email or SMS OTP, unlist anytime, or flag robocalls and phishing attempts in seconds.
             </p>
           </div>
-
-          <div className="tc-card tc-card-interactive p-6">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400">
-                <ShieldAlert className="h-6 w-6" />
+          <div className="tc-card p-6 lg:col-span-7">
+            <form onSubmit={handleReport} className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-sm font-medium text-[var(--tc-ink)]">
+                  <Flag className="h-4 w-4 text-[#c8303a]" /> Report Spam Number
+                </span>
+                <span className="tabular-nums text-xs text-[var(--tc-ink-muted)]">
+                  Target: {result?.e164 ?? phone}
+                </span>
               </div>
-              <div>
-                <p className="font-semibold text-[var(--tc-ink)]">Community Spam Alert</p>
-                <p className="tabular-nums text-xs text-[var(--tc-ink-muted)]">+1 800 555 0199 • US</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select
+                  value={reportCategory}
+                  onChange={(e) => setReportCategory(e.target.value as SpamCategory)}
+                  className="tc-sharp border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2.5 text-sm text-[var(--tc-ink)]"
+                >
+                  {CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat.replace("_", " ")}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={reportComment}
+                  onChange={(e) => setReportComment(e.target.value)}
+                  maxLength={280}
+                  placeholder="Optional note (e.g. fake KYC call)"
+                  className="tc-sharp border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2.5 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)]"
+                />
               </div>
-              <span className="ml-auto rounded-full bg-rose-50 dark:bg-rose-500/15 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-300">
-                Scam • 84/100
-              </span>
-            </div>
-            <p className="mt-4 text-sm text-[var(--tc-ink-2)]">
-              Trust-weighted reports with 30-day time decay surface active robocalls and scams while fading stale noise.
-            </p>
-          </div>
-        </section>
-      ) : (
-        <section className="grid gap-6 md:grid-cols-2">
-          <div className="tc-card p-6 space-y-5">
-            <div className="flex items-start gap-4">
-              <div
-                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-lg font-bold ${
-                  isHighSpam
-                    ? "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
-                    : isCaution
-                    ? "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
-                    : "bg-[#0087FF]/12 text-[#0087FF] dark:text-[#38bdf8]"
-                }`}
+              <button
+                type="submit"
+                className="tc-btn tc-sharp border border-[var(--tc-border)] bg-[#0087FF] dark:bg-[#16161a] px-5 py-2.5 text-sm font-medium text-white hover:opacity-90"
               >
-                {result.unlisted ? (
-                  <EyeOff className="h-6 w-6" />
-                ) : result.isBusiness ? (
-                  <Building2 className="h-6 w-6" />
-                ) : (
-                  getInitials(result.displayName)
-                )}
-              </div>
+                Submit Spam Report
+              </button>
+            </form>
+          </div>
+        </div>
 
-              <div className="min-w-0 flex-1">
-                <p className="tabular-nums text-xs font-medium uppercase tracking-wider text-[var(--tc-ink-muted)]">
-                  {result.country ?? "INTL"} • {result.e164}
+        {/* Row 2: Live Community Spam Feed (swapped sides) */}
+        <div className="grid items-center gap-10 lg:grid-cols-12">
+          <div className="tc-card p-6 space-y-4 lg:order-1 lg:col-span-7">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-[var(--tc-ink)]">
+                Live Community Spam Feed
+              </span>
+              <button
+                type="button"
+                onClick={loadSpamFeed}
+                disabled={feedLoading}
+                className="tc-sharp inline-flex items-center gap-1.5 border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-1 text-xs text-[var(--tc-ink-2)] hover:text-[var(--tc-ink)]"
+              >
+                <RefreshCw className={`h-3 w-3 ${feedLoading ? "animate-spin" : ""}`} /> Refresh
+              </button>
+            </div>
+            <div className="space-y-2">
+              {spamFeed.length === 0 ? (
+                <p className="text-xs text-[var(--tc-ink-muted)]">
+                  No active spam reports yet — submit one above to populate the feed.
                 </p>
-                <h2 className="mt-0.5 flex items-center gap-1.5 text-2xl font-bold text-[var(--tc-ink)]">
-                  {result.unlisted ? (
-                    "Unlisted Number"
-                  ) : (
-                    <>
-                      <span className="truncate">{result.displayName ?? "Unknown Caller"}</span>
-                      {result.isVerified && <BadgeCheck className="h-5 w-5 shrink-0 text-[#0087FF]" />}
-                    </>
-                  )}
-                </h2>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {result.isBusiness && result.businessCategory && (
-                    <span className="inline-block rounded-full bg-[#0087FF]/12 px-2.5 py-0.5 text-xs font-medium text-[#0087FF] dark:text-[#38bdf8]">
-                      {result.businessCategory}
+              ) : (
+                spamFeed.map((item) => (
+                  <button
+                    key={item.phoneE164}
+                    type="button"
+                    onClick={() => handleQuickTry(item.phoneE164, "US")}
+                    className="flex w-full items-center justify-between border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3.5 py-2.5 text-left hover:border-[var(--tc-ink-muted)]"
+                  >
+                    <div>
+                      <p className="tabular-nums text-sm font-medium text-[var(--tc-ink)]">
+                        {item.phoneE164}
+                      </p>
+                      <p className="text-xs text-[var(--tc-ink-muted)]">
+                        {item.topCategory?.replace("_", " ") ?? "spam"} · {item.reportCount ?? 1} reports
+                      </p>
+                    </div>
+                    <span className="tabular-nums bg-[#c8303a] px-2.5 py-0.5 text-xs font-medium text-white">
+                      {item.spamScore}/100
                     </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-4 lg:order-2 lg:col-span-5">
+            <p className="text-xs uppercase tracking-wider text-[var(--tc-ink-muted)]">
+              02 · Time-Decay Scoring
+            </p>
+            <h2 className="text-3xl font-medium text-[var(--tc-ink)]">
+              Reputation that stays accurate over time
+            </h2>
+            <p className="text-base leading-relaxed text-[var(--tc-ink-2)]">
+              Reports decay exponentially over a 30-day half-life so recycled numbers recover while active scam waves stay blocked.
+            </p>
+          </div>
+        </div>
+
+        {/* Row 3: SMS Spam Checker */}
+        <div className="grid items-center gap-10 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-5">
+            <p className="text-xs uppercase tracking-wider text-[var(--tc-ink-muted)]">
+              03 · SMS Protection
+            </p>
+            <h2 className="text-3xl font-medium text-[var(--tc-ink)]">
+              Scan suspicious SMS messages locally
+            </h2>
+            <p className="text-base leading-relaxed text-[var(--tc-ink-2)]">
+              Detect shortened phishing links, fake KYC suspension lures, and OTP scams right in your browser or offline on mobile.
+            </p>
+          </div>
+
+          <div className="tc-card p-6 lg:col-span-7">
+            <form onSubmit={handleAnalyzeSms} className="space-y-3">
+              <div className="flex items-center gap-2 text-sm font-medium text-[var(--tc-ink)]">
+                <MessageSquareWarning className="h-4 w-4 text-[#c8303a]" /> SMS Spam Checker
+              </div>
+              <input
+                type="text"
+                value={smsSender}
+                onChange={(e) => setSmsSender(e.target.value)}
+                placeholder="Sender number (optional, e.g. +1 800 555 0199)"
+                className="tc-sharp tabular-nums w-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)]"
+              />
+              <textarea
+                value={smsText}
+                onChange={(e) => setSmsText(e.target.value)}
+                rows={2}
+                placeholder="Paste SMS text to scan..."
+                className="tc-sharp w-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)]"
+                required
+              />
+              <button
+                type="submit"
+                className="tc-btn tc-sharp border border-[var(--tc-border)] bg-[#0087FF] dark:bg-[#16161a] px-5 py-2 text-sm font-medium text-white hover:opacity-90"
+              >
+                Analyze SMS
+              </button>
+              {smsResult && (
+                <div className="border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] p-3 text-xs">
+                  <div className="flex items-center justify-between font-medium text-[var(--tc-ink)]">
+                    <span className="capitalize">Verdict: {smsResult.verdict}</span>
+                    <span className="tabular-nums">Risk {smsResult.riskScore}/100</span>
+                  </div>
+                  {smsResult.matchedSignals.length > 0 && (
+                    <p className="mt-1 text-[var(--tc-ink-muted)]">
+                      {smsResult.matchedSignals.join(" · ")}
+                    </p>
                   )}
-                  {result.carrier && (
-                    <span className="inline-block rounded-full bg-[var(--tc-surface-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--tc-ink-2)]">
-                      {result.carrier}
-                    </span>
-                  )}
-                  {result.lineType && (
-                    <span className="inline-block rounded-full bg-[var(--tc-surface-soft)] px-2.5 py-0.5 text-xs font-medium capitalize text-[var(--tc-ink-2)]">
-                      {result.lineType}
-                    </span>
-                  )}
+                </div>
+              )}
+            </form>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Testimonials (3 rows) */}
+      <section className="space-y-6 pt-8">
+        <h2 className="text-2xl font-medium text-[var(--tc-ink)]">Trusted by privacy-first teams</h2>
+        <div className="divide-y divide-[var(--tc-border)] border-y border-[var(--tc-border)]">
+          {TESTIMONIALS.map((t) => (
+            <div key={t.name} className="grid gap-6 py-8 md:grid-cols-12 md:items-center">
+              <p className="text-base leading-relaxed text-[var(--tc-ink-2)] md:col-span-8">
+                “{t.quote}”
+              </p>
+              <div className="flex items-center gap-3 md:col-span-4 md:justify-end">
+                <span className="tc-sharp flex h-10 w-10 items-center justify-center border border-[var(--tc-border)] bg-[var(--tc-surface)] text-xs font-medium text-[var(--tc-ink)]">
+                  {t.initials}
+                </span>
+                <div>
+                  <p className="text-sm font-medium text-[var(--tc-ink)]">{t.name}</p>
+                  <p className="text-xs text-[var(--tc-ink-muted)]">{t.role}</p>
                 </div>
               </div>
             </div>
+          ))}
+        </div>
+      </section>
 
-            <div className="rounded-xl bg-[var(--tc-surface-soft)] p-4 space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-medium text-[var(--tc-ink-2)]">Community Spam Score</span>
-                <span
-                  className={`tabular-nums font-bold ${
-                    isHighSpam ? "text-rose-600 dark:text-rose-400" : isCaution ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
-                  }`}
-                >
-                  {result.spamScore} / 100
-                </span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--tc-border)]">
-                <div
-                  className={`h-full rounded-full transition-all ${
-                    isHighSpam ? "bg-rose-500" : isCaution ? "bg-amber-500" : "bg-emerald-500"
-                  }`}
-                  style={{ width: `${Math.max(4, result.spamScore)}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between text-xs text-[var(--tc-ink-muted)]">
-                <span className="tabular-nums">{result.reportCount} community reports</span>
-                {result.topCategory && (
-                  <span className="rounded-md bg-[var(--tc-surface)] px-2 py-0.5 font-medium text-[var(--tc-ink)] border border-[var(--tc-border)]">
-                    {result.topCategory.replace("_", " ")}
-                  </span>
-                )}
-              </div>
+      {/* 6. Download (3 platforms) */}
+      <section id="download" className="space-y-8 pt-8">
+        <div>
+          <h2 className="text-3xl font-medium text-[var(--tc-ink)]">Run TruthCall everywhere</h2>
+          <p className="mt-2 text-base text-[var(--tc-ink-2)]">
+            Self-host the full stack or install native mobile screening.
+          </p>
+        </div>
+        <div className="grid gap-6 md:grid-cols-3">
+          <div className="tc-card p-6 space-y-4">
+            <h3 className="text-lg font-medium text-[var(--tc-ink)]">Web &amp; Self-Host</h3>
+            <p className="text-sm text-[var(--tc-ink-2)]">
+              PostgreSQL + Fastify API + Next.js portal packaged for Docker Compose.
+            </p>
+            <div className="flex items-center gap-2 border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 font-mono text-xs text-[var(--tc-ink-muted)]">
+              <Terminal className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">docker compose --profile app up -d</span>
             </div>
-
-            <div className="flex gap-2.5">
-              <button
-                type="button"
-                onClick={handleBlockNumber}
-                className="tc-btn inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface)] py-2.5 text-sm font-semibold text-[var(--tc-ink)] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 transition-colors"
-              >
-                <Ban className="h-4 w-4" /> Block
-              </button>
-              {!result.isVerified && !result.unlisted && (
-                <button
-                  type="button"
-                  onClick={() => setSuggestOpen((v) => !v)}
-                  className="tc-btn inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface)] py-2.5 text-sm font-semibold text-[#0087FF] hover:border-[#0087FF] transition-colors"
-                >
-                  Suggest Name
-                </button>
-              )}
-            </div>
-
-            {suggestOpen && !result.isVerified && !result.unlisted && (
-              <form onSubmit={handleSuggestName} className="flex gap-2">
-                <input
-                  type="text"
-                  value={suggestedName}
-                  onChange={(e) => setSuggestedName(e.target.value)}
-                  placeholder="Enter caller or business name"
-                  maxLength={80}
-                  className="flex-1 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-sm text-[var(--tc-ink)] focus:border-[#0087FF] focus:outline-none"
-                  required
-                />
-                <button
-                  type="submit"
-                  className="tc-btn rounded-xl bg-[#0087FF] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0070D6]"
-                >
-                  Save
-                </button>
-              </form>
-            )}
           </div>
 
-          <form onSubmit={handleReport} className="tc-card p-6 space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-bold text-[var(--tc-ink)]">
-              <Flag className="h-4 w-4 text-rose-600 dark:text-rose-400" /> Report Spam or Scam
-            </h3>
-            <div>
-              <label className="block text-xs font-semibold text-[var(--tc-ink-2)]">Category</label>
-              <select
-                value={reportCategory}
-                onChange={(e) => setReportCategory(e.target.value as SpamCategory)}
-                className="mt-1.5 w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2.5 text-sm text-[var(--tc-ink)] focus:border-[#0087FF] focus:outline-none"
-              >
-                {CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat.replace("_", " ")}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[var(--tc-ink-2)]">Comment (optional)</label>
-              <textarea
-                value={reportComment}
-                onChange={(e) => setReportComment(e.target.value)}
-                maxLength={280}
-                rows={3}
-                placeholder="Briefly describe the call..."
-                className="mt-1.5 w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)] focus:border-[#0087FF] focus:outline-none"
-              />
-            </div>
-            <button
-              type="submit"
-              className="tc-btn w-full rounded-xl bg-rose-600 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 transition-colors"
+          <div className="tc-card p-6 space-y-4">
+            <h3 className="text-lg font-medium text-[var(--tc-ink)]">Android APK</h3>
+            <p className="text-sm text-[var(--tc-ink-2)]">
+              Native Kotlin CallScreeningService with offline SQLite spam sync.
+            </p>
+            <a
+              href="https://github.com/shettyadithyar76-prog/TruthCall/releases"
+              target="_blank"
+              rel="noreferrer"
+              className="tc-sharp inline-block border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-2 text-xs font-medium text-[var(--tc-ink)] hover:border-[var(--tc-ink-muted)]"
             >
-              Submit Spam Report
-            </button>
-            {actionStatus && (
-              <p className="rounded-lg bg-[#0087FF]/12 px-3 py-2 text-xs font-medium text-[#0087FF] dark:text-[#38bdf8]">
-                {actionStatus}
-              </p>
-            )}
-          </form>
-        </section>
-      )}
-
-      <section className="grid gap-6 md:grid-cols-2">
-        <div className="tc-card p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--tc-ink)]">
-              <ShieldAlert className="h-4.5 w-4.5 text-rose-600 dark:text-rose-400" /> Live Community Spam Feed
-            </h2>
-            <button
-              type="button"
-              onClick={loadSpamFeed}
-              disabled={feedLoading}
-              aria-label="Refresh spam feed"
-              className="inline-flex items-center gap-1 rounded-lg border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-2.5 py-1 text-xs font-medium text-[var(--tc-ink-2)] hover:text-[var(--tc-ink)]"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${feedLoading ? "animate-spin" : ""}`} /> Refresh
-            </button>
+              Download APK from Releases →
+            </a>
           </div>
-          <ul className="space-y-2">
-            {spamFeed.length === 0 && (
-              <li className="text-xs text-[var(--tc-ink-muted)]">No spam reports recorded yet.</li>
-            )}
-            {spamFeed.map((item) => (
-              <li key={item.phoneE164}>
-                <button
-                  type="button"
-                  onClick={() => handleQuickTry(item.phoneE164)}
-                  className="flex w-full items-center justify-between rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3.5 py-2.5 text-left hover:border-[#0087FF] transition-colors"
+
+          <div className="tc-card p-6 space-y-4">
+            <h3 className="text-lg font-medium text-[var(--tc-ink)]">iOS CallKit</h3>
+            <p className="text-sm text-[var(--tc-ink-2)]">
+              Swift CXCallDirectoryProvider extension for on-device call blocking.
+            </p>
+            <div className="flex items-center gap-2 border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 font-mono text-xs text-[var(--tc-ink-muted)]">
+              <Terminal className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">pnpm --filter @truthcall/mobile ios</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. FAQ (2 columns, 6 questions) */}
+      <section id="faq" className="space-y-8 pt-8">
+        <h2 className="text-3xl font-medium text-[var(--tc-ink)]">Frequently asked questions</h2>
+        <div className="grid gap-8 md:grid-cols-2">
+          {FAQS.map((item) => (
+            <div key={item.q} className="space-y-2 border-t border-[var(--tc-border)] pt-5">
+              <h3 className="text-base font-medium text-[var(--tc-ink)]">{item.q}</h3>
+              <p className="text-sm leading-relaxed text-[var(--tc-ink-2)]">{item.a}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 8. Footer */}
+      <footer className="border-t border-[var(--tc-border)] pt-14 space-y-12">
+        <div className="grid gap-8 sm:grid-cols-3">
+          <div className="space-y-2.5 text-sm">
+            <p className="font-medium text-[var(--tc-ink)]">Product</p>
+            <ul className="space-y-2 text-[var(--tc-ink-muted)]">
+              <li><a href="#lookup" className="hover:text-[var(--tc-ink)]">Number Lookup</a></li>
+              <li><a href="#features" className="hover:text-[var(--tc-ink)]">Spam Feed &amp; SMS</a></li>
+              <li><Link href="/dashboard" className="hover:text-[var(--tc-ink)]">Dashboard</Link></li>
+            </ul>
+          </div>
+          <div className="space-y-2.5 text-sm">
+            <p className="font-medium text-[var(--tc-ink)]">Developers</p>
+            <ul className="space-y-2 text-[var(--tc-ink-muted)]">
+              <li><a href="#download" className="hover:text-[var(--tc-ink)]">Self-Hosting</a></li>
+              <li><Link href="/dashboard" className="hover:text-[var(--tc-ink)]">API Keys &amp; Webhooks</Link></li>
+              <li>
+                <a
+                  href="https://github.com/shettyadithyar76-prog/TruthCall"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-[var(--tc-ink)]"
                 >
-                  <div>
-                    <p className="tabular-nums text-sm font-semibold text-[var(--tc-ink)]">{item.phoneE164}</p>
-                    <p className="text-xs text-[var(--tc-ink-muted)]">
-                      {item.topCategory ? item.topCategory.replace("_", " ") : "reported"} • {item.reportCount ?? 1} reports
-                    </p>
-                  </div>
-                  <span
-                    className={`tabular-nums rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      item.spamScore >= 70
-                        ? "bg-rose-500/15 text-rose-600 dark:text-rose-300"
-                        : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                    }`}
-                  >
-                    {item.spamScore}/100
-                  </span>
-                </button>
+                  Source on GitHub
+                </a>
               </li>
-            ))}
-          </ul>
+            </ul>
+          </div>
+          <div className="space-y-2.5 text-sm">
+            <p className="font-medium text-[var(--tc-ink)]">Legal &amp; Community</p>
+            <ul className="space-y-2 text-[var(--tc-ink-muted)]">
+              <li>
+                <a
+                  href="https://github.com/shettyadithyar76-prog/TruthCall/releases"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-[var(--tc-ink)]"
+                >
+                  Releases (v0.1.0)
+                </a>
+              </li>
+              <li><a href="#faq" className="hover:text-[var(--tc-ink)]">Privacy &amp; FAQ</a></li>
+            </ul>
+          </div>
         </div>
 
-        <form onSubmit={handleAnalyzeSms} className="tc-card p-6 space-y-4">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--tc-ink)]">
-            <MessageSquareWarning className="h-4.5 w-4.5 text-[#0087FF]" /> SMS Spam Checker
-          </h2>
-          <input
-            type="text"
-            value={smsSender}
-            onChange={(e) => setSmsSender(e.target.value)}
-            placeholder="Sender number (optional, e.g. +1 800 555 0199)"
-            className="tabular-nums w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2.5 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)] focus:border-[#0087FF] focus:outline-none"
-          />
-          <textarea
-            value={smsText}
-            onChange={(e) => setSmsText(e.target.value)}
-            rows={3}
-            placeholder="Paste SMS text to scan for phishing links, KYC scams, or OTP lures..."
-            className="w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)] focus:border-[#0087FF] focus:outline-none"
-            required
-          />
-          <button
-            type="submit"
-            className="tc-btn w-full rounded-xl bg-[#0087FF] py-2.5 text-sm font-semibold text-white hover:bg-[#0070D6] transition-colors"
-          >
-            Analyze SMS
-          </button>
-          {smsResult && (
-            <div className="rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] p-3.5 space-y-1.5">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-semibold capitalize text-[var(--tc-ink)]">
-                  Verdict: {smsResult.verdict}
-                </span>
-                <span
-                  className={`tabular-nums font-bold ${
-                    smsResult.verdict === "spam"
-                      ? "text-rose-600 dark:text-rose-400"
-                      : smsResult.verdict === "suspicious"
-                      ? "text-amber-600 dark:text-amber-400"
-                      : "text-emerald-600 dark:text-emerald-400"
-                  }`}
-                >
-                  Risk {smsResult.riskScore}/100
-                </span>
-              </div>
-              {smsResult.matchedSignals.length > 0 && (
-                <p className="text-xs text-[var(--tc-ink-2)]">
-                  Signals: {smsResult.matchedSignals.join(" • ")}
-                </p>
-              )}
-            </div>
-          )}
-        </form>
-      </section>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--tc-border)] pt-6 text-xs text-[var(--tc-ink-muted)]">
+          <span>© {new Date().getFullYear()} TruthCall Contributors · AGPL-3.0</span>
+          <div className="flex items-center gap-5">
+            <a
+              href="https://github.com/shettyadithyar76-prog/TruthCall"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[var(--tc-ink)]"
+            >
+              GitHub
+            </a>
+            <a
+              href="https://github.com/shettyadithyar76-prog/TruthCall/releases"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[var(--tc-ink)]"
+            >
+              Releases
+            </a>
+          </div>
+          <span>Zero contact-book scraping</span>
+        </div>
+
+        <p className="select-none text-center text-[14vw] leading-none font-medium tracking-tighter text-[var(--tc-border)]">
+          TruthCall
+        </p>
+      </footer>
     </div>
   );
 }

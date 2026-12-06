@@ -4,11 +4,20 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: "#090d16" },
-        headerTintColor: "#f8fafc",
-        tabBarStyle: { backgroundColor: "#090d16", borderTopColor: "#1e293b" },
-        tabBarActiveTintColor: "#38bdf8",
-        tabBarInactiveTintColor: "#94a3b8"
+        headerStyle: {
+          backgroundColor: "#121315",
+          borderBottomColor: "#222325",
+          borderBottomWidth: 1
+        },
+        headerTintColor: "#faf8f9",
+        headerTitleStyle: { fontWeight: "500" },
+        tabBarStyle: {
+          backgroundColor: "#121315",
+          borderTopColor: "#222325",
+          borderTopWidth: 1
+        },
+        tabBarActiveTintColor: "#faf8f9",
+        tabBarInactiveTintColor: "#d6d6d5"
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Lookup" }} />

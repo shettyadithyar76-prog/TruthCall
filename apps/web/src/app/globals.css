@@ -16,20 +16,25 @@
 
 html.dark {
   color-scheme: dark;
-  --tc-bg: #090d16;
-  --tc-surface: #0f172a;
-  --tc-surface-soft: #162033;
-  --tc-hero-from: #0d1b30;
-  --tc-border: #1e293b;
-  --tc-ink: #f8fafc;
-  --tc-ink-2: #cbd5e1;
-  --tc-ink-muted: #94a3b8;
+  --tc-bg: #0a0a0c;
+  --tc-surface: #121315;
+  --tc-surface-soft: #16161a;
+  --tc-hero-from: #0a0a0c;
+  --tc-border: #222325;
+  --tc-ink: #faf8f9;
+  --tc-ink-2: #e5e5e4;
+  --tc-ink-muted: #d6d6d5;
+  --tc-accent: #c8303a;
 }
 
 body {
   background-color: var(--tc-bg);
   color: var(--tc-ink);
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+html.dark body {
+  font-family: var(--font-host-grotesk), -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .tabular-nums {
@@ -45,7 +50,12 @@ body {
 }
 
 html.dark .tc-card {
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  border-radius: 0px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+html.dark .tc-sharp {
+  border-radius: 0px !important;
 }
 
 .tc-card-interactive:hover {
@@ -54,7 +64,7 @@ html.dark .tc-card {
 }
 
 html.dark .tc-card-interactive:hover {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
 }
 
 .tc-btn:active {

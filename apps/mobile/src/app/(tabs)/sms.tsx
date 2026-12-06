@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { View, Text, TextInput, Pressable, FlatList, StyleSheet } from "react-native";
+import { analyzeSmsSpam, type SmsAnalysisResult } from "@truthcall/shared";
 import { addSmsRule, listSmsRules, type SmsFilterRule } from "../../services/offlineDb";
 
 export default function SmsFilterScreen() {
   const [pattern, setPattern] = useState("");
   const [rules, setRules] = useState<SmsFilterRule[]>([]);
+  const [sampleSms, setSampleSms] = useState("");
+  const [scanResult, setScanResult] = useState<SmsAnalysisResult | null>(null);
 
   useEffect(() => {
     void listSmsRules().then(setRules);
@@ -17,18 +20,48 @@ export default function SmsFilterScreen() {
     setRules(await listSmsRules());
   }
 
+  function handleScan() {
+    if (!sampleSms.trim()) return;
+    setScanResult(analyzeSmsSpam(sampleSms));
+  }
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>On-Device SMS Spam Rules</Text>
-      <View style={styles.row}>
+      <Text style={styles.title}>On-Device SMS Filter</Text>
+      <View style={styles.card}>
+        <Text style={styles.sectionLabel}>SCAN MESSAGE</Text>
         <TextInput
           style={styles.input}
+          value={sampleSms}
+          onChangeText={setSampleSms}
+          placeholder="Paste SMS text to scan for phishing..."
+          placeholderTextColor="#7b7c82"
+        />
+        <Pressable style={styles.button} onPress={handleScan}>
+          <Text style={styles.buttonText}>Analyze SMS</Text>
+        </Pressable>
+        {scanResult && (
+          <View style={styles.resultBox}>
+            <Text style={styles.resultTitle}>
+              Verdict: {scanResult.verdict.toUpperCase()} · {scanResult.riskScore}/100
+            </Text>
+            {scanResult.matchedSignals.length > 0 && (
+              <Text style={styles.resultMeta}>{scanResult.matchedSignals.join(" · ")}</Text>
+            )}
+          </View>
+        )}
+      </View>
+
+      <Text style={styles.sectionLabel}>KEYWORD RULES</Text>
+      <View style={styles.row}>
+        <TextInput
+          style={styles.flexInput}
           value={pattern}
           onChangeText={setPattern}
-          placeholder="Keyword or phrase (e.g. urgent prize)"
-          placeholderTextColor="#64748b"
+          placeholder="Keyword (e.g. urgent prize)"
+          placeholderTextColor="#7b7c82"
         />
-        <Pressable style={styles.button} onPress={handleAdd}>
+        <Pressable style={styles.addButton} onPress={handleAdd}>
           <Text style={styles.buttonText}>Add</Text>
         </Pressable>
       </View>
@@ -46,20 +79,58 @@ export default function SmsFilterScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#090d16", padding: 20, gap: 12 },
-  title: { color: "#fff", fontSize: 20, fontWeight: "700" },
+  container: { flex: 1, backgroundColor: "#0a0a0c", padding: 24, gap: 14 },
+  title: { color: "#faf8f9", fontSize: 24, fontWeight: "500" },
+  sectionLabel: { color: "#d6d6d5", fontSize: 11, letterSpacing: 1.2, fontWeight: "500" },
+  card: {
+    backgroundColor: "#121315",
+    borderColor: "#222325",
+    borderWidth: 1,
+    padding: 16,
+    gap: 10
+  },
   row: { flexDirection: "row", gap: 8 },
   input: {
-    flex: 1,
-    backgroundColor: "#0f172a",
-    color: "#fff",
-    borderColor: "#334155",
+    backgroundColor: "#0a0a0c",
+    color: "#faf8f9",
+    borderColor: "#222325",
     borderWidth: 1,
-    borderRadius: 10,
-    padding: 12
+    padding: 12,
+    fontSize: 14
   },
-  button: { backgroundColor: "#38bdf8", borderRadius: 10, paddingHorizontal: 16, justifyContent: "center" },
-  buttonText: { color: "#090d16", fontWeight: "700" },
-  ruleCard: { backgroundColor: "#0f172a", padding: 12, borderRadius: 10, marginBottom: 8 },
-  ruleText: { color: "#e2e8f0" }
+  flexInput: {
+    flex: 1,
+    backgroundColor: "#121315",
+    color: "#faf8f9",
+    borderColor: "#222325",
+    borderWidth: 1,
+    padding: 12,
+    fontSize: 14
+  },
+  button: {
+    backgroundColor: "#16161a",
+    borderColor: "#222325",
+    borderWidth: 1,
+    paddingVertical: 12,
+    alignItems: "center"
+  },
+  addButton: {
+    backgroundColor: "#16161a",
+    borderColor: "#222325",
+    borderWidth: 1,
+    paddingHorizontal: 18,
+    justifyContent: "center"
+  },
+  buttonText: { color: "#fcfcfd", fontWeight: "500", fontSize: 14 },
+  resultBox: { backgroundColor: "#0a0a0c", borderColor: "#222325", borderWidth: 1, padding: 12, gap: 4 },
+  resultTitle: { color: "#faf8f9", fontSize: 13, fontWeight: "500" },
+  resultMeta: { color: "#d6d6d5", fontSize: 12 },
+  ruleCard: {
+    backgroundColor: "#121315",
+    borderColor: "#222325",
+    borderWidth: 1,
+    padding: 14,
+    marginBottom: 8
+  },
+  ruleText: { color: "#e5e5e4", fontSize: 14 }
 });

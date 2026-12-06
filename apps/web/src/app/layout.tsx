@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
+import { Host_Grotesk } from "next/font/google";
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
+import { Shield } from "lucide-react";
 import { HeaderAccount } from "@/components/HeaderAccount";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import "./globals.css";
+
+const hostGrotesk = Host_Grotesk({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-host-grotesk",
+  display: "swap"
+});
 
 export const metadata: Metadata = {
   title: "TruthCall — Open-Source Caller ID & Spam Protection",
@@ -14,37 +22,60 @@ const THEME_INIT_SCRIPT = `(function(){try{var m=localStorage.getItem('truthcall
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-type="software" suppressHydrationWarning>
+    <html lang="en" data-type="software" className={hostGrotesk.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-screen flex flex-col antialiased">
-        <header className="sticky top-0 z-20 border-b border-[var(--tc-border)] bg-[var(--tc-surface)]/95 backdrop-blur">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3.5">
-            <Link href="/" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[var(--tc-ink)]">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#0087FF] text-white shadow-xs">
-                <ShieldCheck className="h-4.5 w-4.5" />
+        <div className="border-b border-[var(--tc-border)] bg-[var(--tc-surface)] px-6 py-2 text-center text-xs text-[var(--tc-ink-muted)]">
+          <a
+            href="https://github.com/shettyadithyar76-prog/TruthCall/releases"
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-[var(--tc-ink)] transition-colors"
+          >
+            TruthCall v0.1.0 is open-source (AGPL-3.0) — Read release notes →
+          </a>
+        </div>
+
+        <header className="sticky top-3 z-20 mx-auto w-full max-w-[1376px] px-6 pt-3">
+          <div className="tc-sharp flex items-center justify-between gap-4 border border-[var(--tc-border)] bg-[var(--tc-surface)]/95 px-5 py-3 rounded-2xl backdrop-blur">
+            <Link href="/" className="flex items-center gap-2.5 text-base font-medium tracking-tight text-[var(--tc-ink)]">
+              <span className="tc-sharp inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#0087FF] dark:bg-[#16161a] dark:border dark:border-[#222325] text-white">
+                <Shield className="h-4 w-4" />
               </span>
               TruthCall
             </Link>
-            <nav className="flex items-center gap-4 sm:gap-5 text-sm font-medium text-[var(--tc-ink-2)]">
-              <Link href="/" className="hover:text-[#0087FF] transition-colors">
+
+            <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[var(--tc-ink-2)]">
+              <Link href="/#lookup" className="hover:text-[var(--tc-ink)] transition-colors">
                 Lookup
               </Link>
-              <Link href="/dashboard" className="hover:text-[#0087FF] transition-colors">
+              <Link href="/#features" className="hover:text-[var(--tc-ink)] transition-colors">
+                Features
+              </Link>
+              <Link href="/#download" className="hover:text-[var(--tc-ink)] transition-colors">
+                Download
+              </Link>
+              <Link href="/#faq" className="hover:text-[var(--tc-ink)] transition-colors">
+                FAQ
+              </Link>
+            </nav>
+
+            <div className="flex items-center gap-3 text-sm">
+              <Link
+                href="/dashboard"
+                className="hidden sm:inline-block font-medium text-[var(--tc-ink-2)] hover:text-[var(--tc-ink)] transition-colors"
+              >
                 Dashboard
               </Link>
               <ThemeToggle />
               <HeaderAccount />
-            </nav>
+            </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">{children}</main>
-
-        <footer className="border-t border-[var(--tc-border)] bg-[var(--tc-surface)] py-5 text-center text-xs text-[var(--tc-ink-muted)]">
-          TruthCall • Open-Source (AGPL-3.0) • Zero contact-book scraping
-        </footer>
+        <main className="mx-auto w-full max-w-[1376px] flex-1 px-6 py-10">{children}</main>
       </body>
     </html>
   );

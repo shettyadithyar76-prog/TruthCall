@@ -3,7 +3,7 @@ import { View, Text, StyleSheet } from "react-native";
 export default function ProfileScreen() {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Caller ID & Call Screening</Text>
+      <Text style={styles.title}>Caller ID & Screening</Text>
       <View style={styles.card}>
         <Text style={styles.heading}>Android CallScreeningService</Text>
         <Text style={styles.body}>
@@ -21,9 +21,15 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#090d16", padding: 20, gap: 14 },
-  title: { color: "#fff", fontSize: 20, fontWeight: "700" },
-  card: { backgroundColor: "#0f172a", borderRadius: 12, padding: 16, gap: 6 },
-  heading: { color: "#38bdf8", fontSize: 16, fontWeight: "600" },
-  body: { color: "#cbd5e1", lineHeight: 20 }
+  container: { flex: 1, backgroundColor: "#0a0a0c", padding: 24, gap: 14 },
+  title: { color: "#faf8f9", fontSize: 24, fontWeight: "500" },
+  card: {
+    backgroundColor: "#121315",
+    borderColor: "#222325",
+    borderWidth: 1,
+    padding: 18,
+    gap: 8
+  },
+  heading: { color: "#faf8f9", fontSize: 16, fontWeight: "500" },
+  body: { color: "#e5e5e4", fontSize: 14, lineHeight: 20 }
 });
