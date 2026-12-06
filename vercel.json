@@ -1,38 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "api": {
-      "root": "apps/api",
-      "framework": "fastify",
-      "entrypoint": "src/server.ts",
-      "buildCommand": "cd ../.. && pnpm --filter @truthcall/shared build && pnpm --filter @truthcall/db build && pnpm --filter @truthcall/api build"
-    },
-    "web": {
-      "root": "apps/web",
-      "framework": "nextjs",
-      "buildCommand": "cd ../.. && pnpm --filter @truthcall/shared build && pnpm --filter @truthcall/web build",
-      "bindings": [
-        {
-          "type": "service",
-          "service": "api",
-          "format": "url",
-          "env": "API_URL"
-        }
-      ]
-    }
-  },
-  "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": {
-        "service": "api"
-      }
-    },
-    {
-      "source": "/(.*)",
-      "destination": {
-        "service": "web"
-      }
-    }
-  ]
+  "framework": "nextjs",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm --filter @truthcall/shared build && pnpm --filter @truthcall/db build && pnpm --filter @truthcall/api build && pnpm --filter @truthcall/web build",
+  "outputDirectory": "apps/web/.next"
 }

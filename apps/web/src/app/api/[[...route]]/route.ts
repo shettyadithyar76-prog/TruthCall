@@ -1,0 +1,62 @@
+import { createDb } from "@truthcall/db";
+import {
+  buildApp,
+  loadConfig,
+  MemoryCacheClient,
+  createEnrichmentProvider,
+  createOtpProvider
+} from "@truthcall/api";
+
+export const dynamic = "force-dynamic";
+
+let appPromise: ReturnType<typeof buildApp> | null = null;
+
+function getApp() {
+  if (!appPromise) {
+    const config = loadConfig();
+    const { db } = createDb(config.databaseUrl);
+    appPromise = buildApp({
+      config,
+      db,
+      cache: new MemoryCacheClient(),
+      otpProvider: createOtpProvider(config),
+      enrichmentProvider: createEnrichmentProvider(config)
+    });
+  }
+  return appPromise;
+}
+
+async function handle(request: Request) {
+  const app = await getApp();
+  const url = new URL(request.url);
+  const body =
+    request.method === "GET" || request.method === "HEAD"
+      ? undefined
+      : Buffer.from(await request.arrayBuffer());
+
+  const headers: Record<string, string> = {};
+  request.headers.forEach((value, key) => {
+    if (key.toLowerCase() !== "content-length") {
+      headers[key] = value;
+    }
+  });
+
+  const res = await app.inject({
+    method: request.method as "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS",
+    url: `${url.pathname}${url.search}`,
+    headers,
+    payload: body
+  });
+
+  return new Response(new Uint8Array(res.rawPayload), {
+    status: res.statusCode,
+    headers: res.headers as Record<string, string>
+  });
+}
+
+export const GET = handle;
+export const POST = handle;
+export const PUT = handle;
+export const PATCH = handle;
+export const DELETE = handle;
+export const OPTIONS = handle;
