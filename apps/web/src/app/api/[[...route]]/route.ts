@@ -48,9 +48,20 @@ async function handle(request: Request) {
     payload: body
   });
 
+  const responseHeaders = new Headers();
+  for (const [key, value] of Object.entries(res.headers)) {
+    const lower = key.toLowerCase();
+    if (lower === "transfer-encoding" || lower === "connection" || value === undefined) continue;
+    if (Array.isArray(value)) {
+      for (const item of value) responseHeaders.append(key, item);
+    } else {
+      responseHeaders.set(key, String(value));
+    }
+  }
+
   return new Response(new Uint8Array(res.rawPayload), {
     status: res.statusCode,
-    headers: res.headers as Record<string, string>
+    headers: responseHeaders
   });
 }
 
