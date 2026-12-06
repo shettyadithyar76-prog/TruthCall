@@ -23,6 +23,7 @@ function TabsShell() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Lookup" }} />
+      <Tabs.Screen name="community" options={{ title: "Community" }} />
       <Tabs.Screen name="blocklist" options={{ title: "Blocklist" }} />
       <Tabs.Screen name="sms" options={{ title: "SMS Filter" }} />
       <Tabs.Screen name="profile" options={{ title: "Profile" }} />

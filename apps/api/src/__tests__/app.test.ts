@@ -92,4 +92,69 @@ describe("TruthCall API", () => {
 
     await app.close();
   });
+
+  it("returns merged and filtered community feed items from GET /v1/community/feed", async () => {
+    let callCount = 0;
+    const mockDb = {
+      select: () => {
+        callCount += 1;
+        if (callCount === 1) {
+          return {
+            from: () => ({
+              where: () => ({
+                orderBy: () => ({
+                  limit: async () => [
+                    {
+                      phoneE164: "+14155550111",
+                      displayName: "Acme Courier",
+                      isBusiness: true,
+                      businessCategory: "Delivery",
+                      isVerified: false,
+                      updatedAt: new Date("2026-12-06T12:00:00Z")
+                    }
+                  ]
+                })
+              })
+            })
+          };
+        }
+        return {
+          from: () => ({
+            leftJoin: () => ({
+              orderBy: () => ({
+                limit: async () => [
+                  {
+                    id: "rep-1",
+                    phoneE164: "+18005550199",
+                    category: "scam",
+                    comment: "Fake bank KYC",
+                    createdAt: new Date("2026-12-06T12:05:00Z"),
+                    spamScore: 84,
+                    reportCount: 6
+                  }
+                ]
+              })
+            })
+          })
+        };
+      }
+    } as unknown as TruthCallDb;
+
+    const app = await buildApp({
+      config: loadConfig(),
+      db: mockDb,
+      cache: new MemoryCacheClient(),
+      otpProvider: new ConsoleOtpProvider()
+    });
+
+    const res = await app.inject({ method: "GET", url: "/v1/community/feed?filter=all" });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.count).toBe(2);
+    expect(body.items[0].kind).toBe("spam");
+    expect(body.items[1].kind).toBe("named");
+    expect(body.items[1].displayName).toBe("Acme Courier");
+
+    await app.close();
+  });
 });

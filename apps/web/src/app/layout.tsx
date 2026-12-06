@@ -66,6 +66,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/#lookup" className="hover:text-[var(--tc-ink)] transition-colors">
                 Lookup
               </Link>
+              <Link href="/community" className="hover:text-[var(--tc-ink)] transition-colors">
+                Community
+              </Link>
               <Link href="/#features" className="hover:text-[var(--tc-ink)] transition-colors">
                 Features
               </Link>

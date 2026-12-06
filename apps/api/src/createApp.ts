@@ -14,6 +14,7 @@ import { registerReportRoutes } from "./routes/reports.js";
 import { registerProfileRoutes } from "./routes/profiles.js";
 import { registerSyncRoutes } from "./routes/sync.js";
 import { registerIntegrationRoutes } from "./routes/integrations.js";
+import { registerCommunityRoutes } from "./routes/community.js";
 
 export interface BuildAppDeps {
   config: AppConfig;
@@ -46,6 +47,7 @@ export async function buildApp(deps: BuildAppDeps) {
     registerProfileRoutes(instance, deps.db, deps.cache, requireAuth);
     registerSyncRoutes(instance, deps.db);
     registerIntegrationRoutes(instance, deps.db, requireAuth);
+    registerCommunityRoutes(instance, deps.db);
   }
 
   // Register at root (local/mobile) and under /api (Vercel Services rewrite)
