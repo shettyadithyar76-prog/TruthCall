@@ -1,0 +1,35 @@
+# syntax=docker/dockerfile:1
+FROM ghcr.io/cirruslabs/android-sdk:35
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV EXPO_PUBLIC_API_URL=https://truthcall.vercel.app/api
+
+# Install Node.js 22 and pnpm
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates git && \
+    curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && \
+    apt-get install -y --no-install-recommends nodejs && \
+    corepack enable && corepack prepare pnpm@9.15.0 --activate && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+# Copy monorepo manifests and required packages
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages/shared ./packages/shared
+COPY apps/mobile ./apps/mobile
+
+# Install dependencies (hoisted for Metro/Gradle compatibility) with cached pnpm store
+RUN --mount=type=cache,id=truthcall-pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --filter @truthcall/mobile... --frozen-lockfile --config.node-linker=hoisted
+RUN /workspace/node_modules/.bin/tsc -p packages/shared/tsconfig.json
+
+# Prebuild native Android project and compile release APK with cached Gradle + NDK
+WORKDIR /workspace/apps/mobile
+RUN CI=1 node /workspace/node_modules/expo/bin/cli prebuild --platform android
+
+WORKDIR /workspace/apps/mobile/android
+RUN --mount=type=cache,id=truthcall-gradle,target=/root/.gradle \
+    --mount=type=cache,id=truthcall-ndk,target=/opt/android-sdk-linux/ndk \
+    chmod +x ./gradlew && ./gradlew assembleRelease --no-daemon && \
+    mkdir -p /out && \
+    cp app/build/outputs/apk/release/app-release.apk /out/TruthCall.apk
