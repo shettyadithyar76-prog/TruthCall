@@ -182,7 +182,7 @@ export default function DashboardPage() {
         </p>
         <Link
           href="/login"
-          className="tc-btn mt-5 inline-block rounded-xl bg-[#0087FF] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0070D6]"
+          className="tc-btn tc-sharp mt-5 inline-block rounded-full bg-[#0e7a5f] dark:bg-[#16161a] dark:border dark:border-[#222325] px-6 py-2.5 text-sm font-medium text-[#fcfcfd] hover:opacity-90 transition-opacity"
         >
           Go to Login
         </Link>

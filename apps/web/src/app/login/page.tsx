@@ -122,7 +122,7 @@ export default function LoginPage() {
   return (
     <div className="tc-card mx-auto max-w-md p-8">
       <div className="flex items-center gap-2.5">
-        <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#0087FF]/10 text-[#0087FF]">
+        <span className="tc-sharp inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0e7a5f]/12 text-[#0e7a5f] dark:bg-[#16161a] dark:text-[#faf8f9]">
           <ShieldCheck className="h-5 w-5" />
         </span>
         <div>
@@ -139,7 +139,7 @@ export default function LoginPage() {
               onClick={() => setChannel("email")}
               className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors ${
                 channel === "email"
-                  ? "bg-[var(--tc-surface)] text-[#0087FF] shadow-xs"
+                  ? "bg-[var(--tc-surface)] text-[#0e7a5f] dark:text-[#faf8f9] shadow-xs"
                   : "text-[var(--tc-ink-muted)] hover:text-[var(--tc-ink)]"
               }`}
             >
@@ -150,7 +150,7 @@ export default function LoginPage() {
               onClick={() => setChannel("sms")}
               className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors ${
                 channel === "sms"
-                  ? "bg-[var(--tc-surface)] text-[#0087FF] shadow-xs"
+                  ? "bg-[var(--tc-surface)] text-[#0e7a5f] dark:text-[#faf8f9] shadow-xs"
                   : "text-[var(--tc-ink-muted)] hover:text-[var(--tc-ink)]"
               }`}
             >

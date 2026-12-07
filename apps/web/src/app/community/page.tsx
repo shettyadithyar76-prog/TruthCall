@@ -227,7 +227,7 @@ export default function CommunityPage() {
                     type="text"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Caller or business name (e.g. Acme Courier)"
+                    placeholder="Caller or business name"
                     className="tc-sharp w-full rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-2 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)] focus:outline-none"
                     required
                   />
