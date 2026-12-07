@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { withAndroidManifest, withDangerousMod } = require("@expo/config-plugins");
+const { withAndroidManifest, withDangerousMod, withGradleProperties } = require("@expo/config-plugins");
 
 /**
  * Expo Config Plugin that registers Android's CallScreeningService and copies
@@ -47,6 +47,23 @@ module.exports = function withCallerId(config) {
       return mod;
     }
   ]);
+
+  config = withGradleProperties(config, (mod) => {
+    const overrides = {
+      reactNativeArchitectures: "arm64-v8a,x86_64",
+      "android.enableProguardInReleaseBuilds": "true",
+      "android.enableShrinkResourcesInReleaseBuilds": "true"
+    };
+    for (const [key, value] of Object.entries(overrides)) {
+      const existing = mod.modResults.find((item) => item.type === "property" && item.key === key);
+      if (existing) {
+        existing.value = value;
+      } else {
+        mod.modResults.push({ type: "property", key, value });
+      }
+    }
+    return mod;
+  });
 
   return config;
 };

@@ -30,6 +30,6 @@ RUN CI=1 node /workspace/node_modules/expo/bin/cli prebuild --platform android
 WORKDIR /workspace/apps/mobile/android
 RUN --mount=type=cache,id=truthcall-gradle,target=/root/.gradle \
     --mount=type=cache,id=truthcall-ndk,target=/opt/android-sdk-linux/ndk \
-    chmod +x ./gradlew && ./gradlew assembleRelease --no-daemon && \
+    chmod +x ./gradlew && ./gradlew assembleRelease --no-daemon --max-workers=2 && \
     mkdir -p /out && \
     cp app/build/outputs/apk/release/app-release.apk /out/TruthCall.apk
