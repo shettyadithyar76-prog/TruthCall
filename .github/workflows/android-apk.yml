@@ -52,7 +52,7 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk ../../TruthCall.apk
+          cp app/build/outputs/apk/release/app-release.apk ../TruthCall.apk
 
       - name: Upload TruthCall.apk artifact
         uses: actions/upload-artifact@v4
