@@ -784,7 +784,7 @@ export default function HomePage() {
               Native Kotlin CallScreeningService with offline SQLite spam sync.
             </p>
             <a
-              href="https://github.com/shettyadithyar76-prog/TruthCall/releases"
+              href="https://github.com/shettyadithyar76-prog/TruthCall/releases/latest/download/TruthCall.apk"
               target="_blank"
               rel="noreferrer"
               className="tc-sharp inline-block border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-2 text-xs font-medium text-[var(--tc-ink)] hover:border-[var(--tc-ink-muted)]"

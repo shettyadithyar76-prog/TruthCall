@@ -553,7 +553,7 @@ export function HomeLight(props: TruthCallHomeProps) {
             </div>
             <div className="space-y-3 font-display">
               <a
-                href="https://github.com/shettyadithyar76-prog/TruthCall/releases"
+                href="https://github.com/shettyadithyar76-prog/TruthCall/releases/latest/download/TruthCall.apk"
                 target="_blank"
                 rel="noreferrer"
                 className="tc-btn inline-flex w-full items-center justify-center rounded-full bg-[#0e7a5f] px-4 py-2.5 text-xs font-medium text-[#fcfcfd] hover:opacity-90"
