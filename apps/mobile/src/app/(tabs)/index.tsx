@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from "react-native";
+import { useRouter } from "expo-router";
 import type { LookupResponse } from "@truthcall/shared";
 import { useTheme } from "../../theme";
 
@@ -7,6 +8,7 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://truthcall.vercel.app
 
 export default function LookupScreen() {
   const { theme } = useTheme();
+  const router = useRouter();
   const [country, setCountry] = useState<"IN" | "US">("IN");
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
@@ -263,6 +265,72 @@ export default function LookupScreen() {
           </Text>
         </View>
       )}
+
+      {/* Key Metrics */}
+      <View
+        style={[
+          styles.metricsRow,
+          {
+            backgroundColor: theme.surface,
+            borderColor: theme.border,
+            borderRadius: theme.cardRadius
+          }
+        ]}
+      >
+        {[
+          { num: "0", label: "contacts" },
+          { num: "30d", label: "spam decay" },
+          { num: "AGPL", label: "open-source" }
+        ].map((m) => (
+          <View key={m.label} style={styles.metricCell}>
+            <Text style={[styles.metricNum, { color: theme.text }]}>{m.num}</Text>
+            <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{m.label}</Text>
+          </View>
+        ))}
+      </View>
+
+      {/* Quick-Jump Feature Cards */}
+      <Text style={[styles.kicker, { color: theme.textMuted, marginTop: 6 }]}>FEATURES</Text>
+      <View style={styles.featureGrid}>
+        {[
+          {
+            title: "Community",
+            desc: "Name callers & flag spam",
+            route: "/(tabs)/community" as const
+          },
+          {
+            title: "Blocklist",
+            desc: "Offline SQLite sync",
+            route: "/(tabs)/blocklist" as const
+          },
+          {
+            title: "SMS Filter",
+            desc: "On-device phishing scan",
+            route: "/(tabs)/sms" as const
+          },
+          {
+            title: "Dashboard",
+            desc: "Sign in, Caller ID & theme",
+            route: "/(tabs)/profile" as const
+          }
+        ].map((f) => (
+          <Pressable
+            key={f.title}
+            onPress={() => router.push(f.route)}
+            style={[
+              styles.featureCard,
+              {
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+                borderRadius: theme.cardRadius
+              }
+            ]}
+          >
+            <Text style={[styles.featureTitle, { color: theme.text }]}>{f.title}</Text>
+            <Text style={[styles.featureDesc, { color: theme.textMuted }]}>{f.desc}</Text>
+          </Pressable>
+        ))}
+      </View>
     </ScrollView>
   );
 }
@@ -330,5 +398,27 @@ const styles = StyleSheet.create({
   tagText: { fontSize: 12 },
   meterTrack: { height: 6, overflow: "hidden" },
   meterFill: { height: 6 },
-  reportCount: { fontSize: 12 }
+  reportCount: { fontSize: 12 },
+  metricsRow: {
+    flexDirection: "row",
+    borderWidth: 1,
+    paddingVertical: 14,
+    paddingHorizontal: 8
+  },
+  metricCell: { flex: 1, alignItems: "center", gap: 2 },
+  metricNum: { fontSize: 18, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  metricLabel: { fontSize: 11 },
+  featureGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10
+  },
+  featureCard: {
+    width: "48%",
+    borderWidth: 1,
+    padding: 14,
+    gap: 4
+  },
+  featureTitle: { fontSize: 15, fontWeight: "600" },
+  featureDesc: { fontSize: 12, lineHeight: 16 }
 });
