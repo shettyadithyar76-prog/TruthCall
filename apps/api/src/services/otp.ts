@@ -10,7 +10,43 @@ export class ConsoleOtpProvider implements OtpProvider {
   }
 }
 
-export function createOtpProvider(_config: AppConfig): OtpProvider {
+export class AndroidSmsGatewayOtpProvider implements OtpProvider {
+  constructor(
+    private readonly url: string,
+    private readonly username: string,
+    private readonly password: string
+  ) {}
+
+  async sendOtp(phoneE164: string, code: string): Promise<void> {
+    const authHeader = Buffer.from(`${this.username}:${this.password}`).toString("base64");
+    const response = await fetch(this.url, {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${authHeader}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: `Your TruthCall verification code is: ${code}`,
+        phoneNumbers: [phoneE164]
+      }),
+      signal: AbortSignal.timeout(8000)
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(`Android SMS Gateway failed (${response.status}): ${text}`);
+    }
+  }
+}
+
+export function createOtpProvider(config: AppConfig): OtpProvider {
+  if (config.smsGatewayUsername && config.smsGatewayPassword) {
+    return new AndroidSmsGatewayOtpProvider(
+      config.smsGatewayUrl,
+      config.smsGatewayUsername,
+      config.smsGatewayPassword
+    );
+  }
   return new ConsoleOtpProvider();
 }
 

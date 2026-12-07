@@ -41,7 +41,10 @@ export default function LoginPage() {
         setPhone(res.phoneE164);
         setStep("verify");
         setMessage(`6-digit OTP sent to ${res.email}.`);
-      } else if (isFirebaseConfigured()) {
+      } else if (
+        process.env.NEXT_PUBLIC_PHONE_AUTH_MODE !== "gateway" &&
+        isFirebaseConfigured()
+      ) {
         const normalized = normalizePhoneNumber(phone, country as CountryCode);
         if (!normalized) {
           throw new Error("Enter a valid phone number.");
@@ -68,7 +71,7 @@ export default function LoginPage() {
         });
         setPhone(res.phoneE164);
         setStep("verify");
-        setMessage("OTP sent (console mode — check server logs).");
+        setMessage(`6-digit SMS OTP sent to ${res.phoneE164}.`);
       }
     } catch (err) {
       if (recaptchaRef.current) {
@@ -124,7 +127,7 @@ export default function LoginPage() {
         </span>
         <div>
           <h1 className="text-xl font-bold text-[var(--tc-ink)]">Sign in to TruthCall</h1>
-          <p className="text-xs text-[var(--tc-ink-muted)]">Verify via Email OTP or Phone SMS (Firebase)</p>
+          <p className="text-xs text-[var(--tc-ink-muted)]">Verify via Email OTP or Phone SMS</p>
         </div>
       </div>
 

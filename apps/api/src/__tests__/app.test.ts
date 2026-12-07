@@ -3,7 +3,7 @@ import type { TruthCallDb } from "@truthcall/db";
 import { buildApp } from "../createApp.js";
 import { loadConfig } from "../config.js";
 import { MemoryCacheClient } from "../services/cache.js";
-import { ConsoleOtpProvider } from "../services/otp.js";
+import { AndroidSmsGatewayOtpProvider, ConsoleOtpProvider, createOtpProvider } from "../services/otp.js";
 import { signWebhookPayload } from "../services/webhooks.js";
 
 describe("TruthCall API", () => {
@@ -163,5 +163,11 @@ describe("TruthCall API", () => {
     expect(body.items[1].displayName).toBe("Acme Courier");
 
     await app.close();
+  });
+
+  it("selects AndroidSmsGatewayOtpProvider when SMS gateway credentials are configured", () => {
+    const base = loadConfig();
+    expect(createOtpProvider({ ...base, smsGatewayUsername: undefined, smsGatewayPassword: undefined })).toBeInstanceOf(ConsoleOtpProvider);
+    expect(createOtpProvider({ ...base, smsGatewayUsername: "u1", smsGatewayPassword: "p1" })).toBeInstanceOf(AndroidSmsGatewayOtpProvider);
   });
 });
