@@ -14,7 +14,8 @@ export class AndroidSmsGatewayOtpProvider implements OtpProvider {
   constructor(
     private readonly url: string,
     private readonly username: string,
-    private readonly password: string
+    private readonly password: string,
+    private readonly simNumber?: number
   ) {}
 
   async sendOtp(phoneE164: string, code: string): Promise<void> {
@@ -27,7 +28,8 @@ export class AndroidSmsGatewayOtpProvider implements OtpProvider {
       },
       body: JSON.stringify({
         message: `Your TruthCall verification code is: ${code}`,
-        phoneNumbers: [phoneE164]
+        phoneNumbers: [phoneE164],
+        ...(this.simNumber ? { simNumber: this.simNumber } : {})
       }),
       signal: AbortSignal.timeout(8000)
     });
@@ -44,7 +46,8 @@ export function createOtpProvider(config: AppConfig): OtpProvider {
     return new AndroidSmsGatewayOtpProvider(
       config.smsGatewayUrl,
       config.smsGatewayUsername,
-      config.smsGatewayPassword
+      config.smsGatewayPassword,
+      config.smsGatewaySimNumber
     );
   }
   return new ConsoleOtpProvider();

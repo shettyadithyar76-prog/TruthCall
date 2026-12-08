@@ -13,6 +13,7 @@ export interface AppConfig {
   smsGatewayUrl: string;
   smsGatewayUsername?: string;
   smsGatewayPassword?: string;
+  smsGatewaySimNumber: number;
 }
 
 export function loadConfig(): AppConfig {
@@ -39,6 +40,7 @@ export function loadConfig(): AppConfig {
       process.env.SMS_GATEWAY_URL ?? "https://api.sms-gate.app/3rdparty/v1/message"
     ).trim(),
     smsGatewayUsername,
-    smsGatewayPassword
+    smsGatewayPassword,
+    smsGatewaySimNumber: Number(process.env.SMS_GATEWAY_SIM_NUMBER ?? 2)
   };
 }
