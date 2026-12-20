@@ -303,7 +303,19 @@ export default function CommunityPage() {
         <section className="lg:col-span-7 space-y-4">
           <div className="tc-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 font-display">
-              <div className="flex flex-wrap gap-2">
+              <div className="tc-sharp relative inline-flex rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] p-1">
+                <span
+                  aria-hidden="true"
+                  className="tc-pill-glide tc-sharp pointer-events-none absolute inset-y-1 left-1 w-[calc(33.333%-3px)] rounded-full bg-[#0e7a5f] dark:bg-[#16161a]"
+                  style={{
+                    transform:
+                      filter === "all"
+                        ? "translateX(0%)"
+                        : filter === "named"
+                        ? "translateX(100%)"
+                        : "translateX(200%)"
+                  }}
+                />
                 {(["all", "named", "spam"] as const).map((f) => {
                   const active = filter === f;
                   return (
@@ -314,13 +326,11 @@ export default function CommunityPage() {
                         setFilter(f);
                         void loadFeed(f, search);
                       }}
-                      className={`tc-sharp rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                        active
-                          ? "border-[#0e7a5f] bg-[#0e7a5f] text-[#fcfcfd] dark:border-[#faf8f9] dark:bg-[#16161a]"
-                          : "border-[var(--tc-border)] bg-[var(--tc-surface-soft)] text-[var(--tc-ink-2)]"
+                      className={`tc-sharp relative z-10 min-w-[96px] rounded-full px-3 py-1 text-center text-xs font-medium transition-colors duration-200 ${
+                        active ? "text-[#fcfcfd]" : "text-[var(--tc-ink-2)] hover:text-[var(--tc-ink)]"
                       }`}
                     >
-                      {f === "all" ? "All" : f === "named" ? "Named Callers" : "Spam Reports"}
+                      {f === "all" ? "All" : f === "named" ? "Named" : "Spam"}
                     </button>
                   );
                 })}
@@ -336,8 +346,8 @@ export default function CommunityPage() {
               </button>
             </div>
 
-            <div className="tc-sharp flex items-center gap-2 rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 font-display">
-              <Search className="h-4 w-4 text-[var(--tc-ink-muted)]" />
+            <div className="tc-sharp group flex items-center gap-2 rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 font-display transition-all duration-300 focus-within:border-[#0e7a5f] focus-within:shadow-sm dark:focus-within:border-[#faf8f9]">
+              <Search className="h-4 w-4 text-[var(--tc-ink-muted)] transition-transform duration-300 group-focus-within:-rotate-12 group-focus-within:scale-110" />
               <input
                 type="text"
                 value={search}
@@ -352,12 +362,21 @@ export default function CommunityPage() {
             </div>
           </div>
 
-          {items.length === 0 ? (
-            <div className="tc-card p-6 text-sm text-[var(--tc-ink-muted)]">
+          {loadingFeed ? (
+            <div className="space-y-3">
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="tc-card p-5 space-y-2.5">
+                  <div className="tc-skeleton h-4 w-40 rounded-full" />
+                  <div className="tc-skeleton h-3 w-64 rounded-full" />
+                </div>
+              ))}
+            </div>
+          ) : items.length === 0 ? (
+            <div className="tc-card tc-reveal p-6 text-sm text-[var(--tc-ink-muted)]">
               No community entries match yet. Tag a caller or report a scammer on the left to populate the directory.
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="tc-reveal space-y-3">
               {items.map((item) => {
                 const isSpam = item.kind === "spam";
                 return (

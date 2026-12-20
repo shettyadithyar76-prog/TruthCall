@@ -44,10 +44,6 @@ h4,
   font-family: var(--font-host-grotesk), -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-html.dark body {
-  font-family: var(--font-host-grotesk), -apple-system, BlinkMacSystemFont, sans-serif;
-}
-
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -60,12 +56,7 @@ html.dark body {
 }
 
 html.dark .tc-card {
-  border-radius: 0px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-}
-
-html.dark .tc-sharp {
-  border-radius: 0px !important;
 }
 
 .tc-card-interactive:hover {
@@ -78,4 +69,71 @@ html.dark .tc-card-interactive:hover {
 
 .tc-btn:active {
   transform: scale(0.98);
+}
+
+/* --- Micro-interaction primitives --- */
+@keyframes tc-squash-slide-right {
+  0% { transform: translateX(0) scaleX(1) scaleY(1); }
+  45% { transform: translateX(48%) scaleX(1.26) scaleY(0.84); }
+  100% { transform: translateX(100%) scaleX(1) scaleY(1); }
+}
+
+@keyframes tc-squash-slide-left {
+  0% { transform: translateX(100%) scaleX(1) scaleY(1); }
+  45% { transform: translateX(52%) scaleX(1.26) scaleY(0.84); }
+  100% { transform: translateX(0) scaleX(1) scaleY(1); }
+}
+
+@keyframes tc-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes tc-content-handoff {
+  0% { opacity: 0; filter: blur(4px); transform: translateY(4px); }
+  100% { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+
+@keyframes tc-origin-pop {
+  0% { opacity: 0; transform: scale(0.84) translateY(-4px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes tc-progress-indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+
+.tc-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--tc-surface-soft) 25%,
+    var(--tc-border) 50%,
+    var(--tc-surface-soft) 75%
+  );
+  background-size: 200% 100%;
+  animation: tc-shimmer 1.4s ease-in-out infinite;
+}
+
+.tc-reveal {
+  animation: tc-content-handoff 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tc-origin-menu {
+  transform-origin: top right;
+  animation: tc-origin-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tc-pill-glide {
+  transition: transform 340ms cubic-bezier(0.34, 1.4, 0.64, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-skeleton,
+  .tc-reveal,
+  .tc-origin-menu,
+  .tc-pill-glide {
+    animation: none !important;
+    transition: none !important;
+  }
 }

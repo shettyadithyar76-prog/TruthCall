@@ -27,38 +27,31 @@ export function ThemeToggle() {
     applyTheme(next);
   }
 
-  const options: { id: ThemeMode; label: string; icon: typeof Sun }[] = [
-    { id: "light", label: "Light", icon: Sun },
-    { id: "dark", label: "Dark", icon: Moon }
-  ];
+  const isDark = mode === "dark";
 
   return (
-    <div
-      role="group"
-      aria-label="Theme"
-      className="tc-sharp inline-flex items-center rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] p-0.5 font-display"
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isDark}
+      aria-label={`Switch to ${isDark ? "light" : "dark"} theme`}
+      title={`Switch to ${isDark ? "light" : "dark"} theme`}
+      onClick={() => selectMode(isDark ? "light" : "dark")}
+      className="relative inline-flex h-7 w-14 shrink-0 cursor-pointer items-center justify-between rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-1.5 transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0e7a5f]"
     >
-      {options.map(({ id, label, icon: Icon }) => {
-        const active = mode === id;
-        return (
-          <button
-            key={id}
-            type="button"
-            onClick={() => selectMode(id)}
-            title={`${label} theme`}
-            aria-label={`${label} theme`}
-            aria-pressed={active}
-            className={`tc-sharp inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
-              active
-                ? "bg-[#0e7a5f] text-[#fcfcfd] dark:bg-[var(--tc-surface)] dark:text-[#faf8f9]"
-                : "text-[var(--tc-ink-muted)] hover:text-[var(--tc-ink)]"
-            }`}
-          >
-            <Icon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{label}</span>
-          </button>
-        );
-      })}
-    </div>
+      <Sun className={`h-3.5 w-3.5 transition-opacity ${isDark ? "opacity-40 text-[var(--tc-ink-muted)]" : "opacity-0"}`} />
+      <Moon className={`h-3.5 w-3.5 transition-opacity ${isDark ? "opacity-0" : "opacity-50 text-[var(--tc-ink-muted)]"}`} />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0.5 top-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#0e7a5f] text-[#fcfcfd] shadow-sm dark:bg-[#c8303a]"
+        style={{
+          animation: isDark
+            ? "tc-squash-slide-right 360ms cubic-bezier(0.34, 1.3, 0.64, 1) forwards"
+            : "tc-squash-slide-left 360ms cubic-bezier(0.34, 1.3, 0.64, 1) forwards"
+        }}
+      >
+        {isDark ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+      </span>
+    </button>
   );
 }

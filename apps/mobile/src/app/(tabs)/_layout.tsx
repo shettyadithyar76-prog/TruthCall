@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { ThemeProvider, useTheme } from "../../theme";
@@ -83,6 +83,91 @@ function HeaderSignInButton() {
   );
 }
 
+function ThemeSquashSwitch({
+  mode,
+  onToggle,
+  theme
+}: {
+  mode: "light" | "dark";
+  onToggle: () => void;
+  theme: ReturnType<typeof useTheme>["theme"];
+}) {
+  const isDark = mode === "dark";
+  const slideAnim = useRef(new Animated.Value(isDark ? 1 : 0)).current;
+  const scaleXAnim = useRef(new Animated.Value(1)).current;
+  const scaleYAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.spring(slideAnim, {
+        toValue: isDark ? 1 : 0,
+        useNativeDriver: true,
+        speed: 18,
+        bounciness: 6
+      }),
+      Animated.sequence([
+        Animated.parallel([
+          Animated.timing(scaleXAnim, { toValue: 1.28, duration: 120, useNativeDriver: true }),
+          Animated.timing(scaleYAnim, { toValue: 0.82, duration: 120, useNativeDriver: true })
+        ]),
+        Animated.parallel([
+          Animated.spring(scaleXAnim, { toValue: 1, useNativeDriver: true, speed: 20 }),
+          Animated.spring(scaleYAnim, { toValue: 1, useNativeDriver: true, speed: 20 })
+        ])
+      ])
+    ]).start();
+  }, [isDark, slideAnim, scaleXAnim, scaleYAnim]);
+
+  return (
+    <Pressable
+      onPress={onToggle}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: isDark }}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingVertical: 6
+      }}
+    >
+      <Text style={{ color: theme.text, fontSize: 14, fontWeight: "600" }}>
+        {isDark ? "Dark Mode" : "Light Mode"}
+      </Text>
+      <View
+        style={{
+          width: 56,
+          height: 30,
+          borderRadius: 15,
+          backgroundColor: theme.bg,
+          borderWidth: 1,
+          borderColor: theme.border,
+          padding: 3,
+          justifyContent: "center"
+        }}
+      >
+        <Animated.View
+          style={{
+            width: 22,
+            height: 22,
+            borderRadius: 11,
+            backgroundColor: theme.accent,
+            transform: [
+              {
+                translateX: slideAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, 26]
+                })
+              },
+              { scaleX: scaleXAnim },
+              { scaleY: scaleYAnim }
+            ]
+          }}
+        />
+      </View>
+    </Pressable>
+  );
+}
+
 function DrawerMenu({
   visible,
   onClose
@@ -156,35 +241,7 @@ function DrawerMenu({
 
           <View style={[styles.drawerFooter, { borderTopColor: theme.border }]}>
             <Text style={[styles.footerLabel, { color: theme.textMuted }]}>SETTINGS · THEME</Text>
-            <View style={styles.themeRow}>
-              {(["light", "dark"] as const).map((item) => {
-                const active = mode === item;
-                return (
-                  <Pressable
-                    key={item}
-                    onPress={() => setMode(item)}
-                    style={[
-                      styles.themeBtn,
-                      {
-                        backgroundColor: active ? theme.accent : theme.bg,
-                        borderColor: active ? theme.accent : theme.border,
-                        borderRadius: theme.controlRadius
-                      }
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        color: active ? theme.accentText : theme.textSecondary,
-                        fontSize: 13,
-                        fontWeight: "600"
-                      }}
-                    >
-                      {item === "light" ? "Light" : "Dark"}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <ThemeSquashSwitch mode={mode} onToggle={() => setMode(mode === "dark" ? "light" : "dark")} theme={theme} />
           </View>
         </View>
         <Pressable style={styles.scrimDismiss} onPress={onClose} />

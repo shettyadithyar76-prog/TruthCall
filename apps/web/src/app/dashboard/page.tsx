@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, Copy, EyeOff, KeyRound, LogOut, Trash2, User, Webhook } from "lucide-react";
 import { apiFetch, getStoredToken, notifyAuthChanged, setStoredToken } from "@/lib/api";
+import { HoldToConfirmButton, ProgressButton } from "@/components/MotionPrimitives";
 
 interface BlocklistItem {
   id: string;
@@ -273,20 +274,21 @@ export default function DashboardPage() {
             />
           )}
           <div className="flex gap-3">
-            <button
+            <ProgressButton
               type="submit"
-              disabled={savingProfile}
+              loading={savingProfile}
+              loadingLabel="Saving..."
               className="tc-btn flex-1 rounded-xl bg-[#0087FF] py-2.5 text-sm font-semibold text-white hover:bg-[#0070D6] disabled:opacity-60"
             >
-              {savingProfile ? "Saving..." : "Save Profile"}
-            </button>
-            <button
-              type="button"
-              onClick={unlistProfile}
+              Save Profile
+            </ProgressButton>
+            <HoldToConfirmButton
+              onConfirm={unlistProfile}
+              holdingLabel="Hold to Unlist..."
               className="tc-btn rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-950/40 px-4 py-2.5 text-sm font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100"
             >
               Unlist Me
-            </button>
+            </HoldToConfirmButton>
           </div>
         </form>
 
@@ -318,14 +320,13 @@ export default function DashboardPage() {
                 className="flex items-center justify-between rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3.5 py-2"
               >
                 <span className="tabular-nums font-medium">{item.blockedE164}</span>
-                <button
-                  type="button"
-                  onClick={() => removeBlock(item.blockedE164)}
-                  aria-label={`Remove ${item.blockedE164}`}
-                  className="text-xs font-medium text-rose-600 dark:text-rose-400 hover:text-rose-700 inline-flex items-center gap-1"
+                <HoldToConfirmButton
+                  onConfirm={() => removeBlock(item.blockedE164)}
+                  holdingLabel="Hold..."
+                  className="rounded-lg px-2 py-1 text-xs font-medium text-rose-600 dark:text-rose-400 hover:text-rose-700 inline-flex items-center gap-1"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> Remove
-                </button>
+                </HoldToConfirmButton>
               </li>
             ))}
           </ul>
