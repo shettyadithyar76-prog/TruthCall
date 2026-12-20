@@ -306,7 +306,7 @@ export default function CommunityPage() {
               <div className="tc-sharp relative inline-flex rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] p-1">
                 <span
                   aria-hidden="true"
-                  className="tc-pill-glide tc-sharp pointer-events-none absolute inset-y-1 left-1 w-[calc(33.333%-3px)] rounded-full bg-[#0e7a5f] dark:bg-[#16161a]"
+                  className="tc-pill-glide tc-sharp pointer-events-none absolute inset-y-1 left-1 w-[calc(33.333%-3px)] rounded-full bg-[#0e7a5f] dark:bg-[#c8303a]"
                   style={{
                     transform:
                       filter === "all"
