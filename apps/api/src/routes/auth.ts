@@ -199,29 +199,44 @@ export function registerAuthRoutes(
     }
 
     const verifyData = (await verifyRes.json()) as {
-      users?: { phoneNumber?: string }[];
+      users?: { phoneNumber?: string; email?: string; displayName?: string }[];
     };
-    const rawPhone = verifyData.users?.[0]?.phoneNumber;
-    const normalized = rawPhone ? normalizePhoneNumber(rawPhone) : null;
-    if (!normalized) {
-      return reply.code(400).send({ error: "Firebase account does not have a valid phone number" });
+    const fbUser = verifyData.users?.[0];
+    const normalized = fbUser?.phoneNumber ? normalizePhoneNumber(fbUser.phoneNumber) : null;
+    const email = fbUser?.email?.trim().toLowerCase() || null;
+
+    if (!normalized && !email) {
+      return reply.code(400).send({ error: "Firebase account does not have a valid email or phone number" });
     }
 
-    let [user] = await db
-      .select()
-      .from(users)
-      .where(eq(users.phoneE164, normalized.e164))
-      .limit(1);
+    let user: typeof users.$inferSelect | undefined;
+    if (normalized) {
+      [user] = await db
+        .select()
+        .from(users)
+        .where(eq(users.phoneE164, normalized.e164))
+        .limit(1);
+    }
+    if (!user && email) {
+      [user] = await db
+        .select()
+        .from(users)
+        .where(eq(users.email, email))
+        .limit(1);
+    }
 
     if (!user) {
       [user] = await db
         .insert(users)
-        .values({ phoneE164: normalized.e164 })
+        .values({
+          phoneE164: normalized?.e164 ?? null,
+          email
+        })
         .returning();
     }
 
     const token = app.jwt.sign(
-      { sub: user.id, phoneE164: user.phoneE164 },
+      { sub: user.id, phoneE164: user.phoneE164 ?? undefined, email: user.email ?? undefined },
       { expiresIn: "7d" }
     );
 
@@ -230,6 +245,7 @@ export function registerAuthRoutes(
       user: {
         id: user.id,
         phoneE164: user.phoneE164,
+        email: user.email,
         trustScore: user.trustScore
       }
     });

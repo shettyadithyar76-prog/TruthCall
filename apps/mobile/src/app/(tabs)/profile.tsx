@@ -24,7 +24,7 @@ export default function ProfileScreen() {
   const [me, setMe] = useState<MeResponse | null>(null);
 
   // Auth form state
-  const [channel, setChannel] = useState<"sms" | "email">("sms");
+  const [channel, setChannel] = useState<"sms" | "email">("email");
   const [country, setCountry] = useState<"IN" | "US">("IN");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");

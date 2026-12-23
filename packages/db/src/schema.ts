@@ -12,7 +12,8 @@ import {
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
-  phoneE164: text("phone_e164").notNull().unique(),
+  phoneE164: text("phone_e164").unique(),
+  email: text("email").unique(),
   trustScore: real("trust_score").notNull().default(1.0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
 });

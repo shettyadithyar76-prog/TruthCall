@@ -26,7 +26,9 @@ interface WebhookItem {
 
 export default function DashboardPage() {
   const [hasToken, setHasToken] = useState(false);
-  const [phoneE164, setPhoneE164] = useState("");
+  const [phoneE164, setPhoneE164] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
+  const [linkPhone, setLinkPhone] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [isBusiness, setIsBusiness] = useState(false);
   const [businessCategory, setBusinessCategory] = useState("");
@@ -55,7 +57,8 @@ export default function DashboardPage() {
   async function loadDashboard() {
     try {
       const me = await apiFetch<{
-        phoneE164: string;
+        phoneE164: string | null;
+        email?: string | null;
         profile: {
           displayName: string | null;
           isBusiness: boolean;
@@ -63,7 +66,8 @@ export default function DashboardPage() {
           isUnlisted: boolean;
         } | null;
       }>("/v1/profiles/me");
-      setPhoneE164(me.phoneE164);
+      setPhoneE164(me.phoneE164 ?? null);
+      setEmail(me.email ?? null);
       setDisplayName(me.profile?.displayName ?? "");
       setIsBusiness(me.profile?.isBusiness ?? false);
       setBusinessCategory(me.profile?.businessCategory ?? "");
@@ -88,14 +92,19 @@ export default function DashboardPage() {
     setSavingProfile(true);
     setStatus(null);
     try {
-      await apiFetch("/v1/profiles/me", {
+      const res = await apiFetch<{ phoneE164?: string }>("/v1/profiles/me", {
         method: "PUT",
         body: JSON.stringify({
           displayName: displayName.trim(),
           isBusiness,
-          businessCategory: isBusiness ? businessCategory.trim() || null : null
+          businessCategory: isBusiness ? businessCategory.trim() || null : null,
+          ...(!phoneE164 && linkPhone.trim() ? { phone: linkPhone.trim() } : {})
         })
       });
+      if (res.phoneE164) {
+        setPhoneE164(res.phoneE164);
+        setLinkPhone("");
+      }
       setIsUnlisted(false);
       notifyAuthChanged();
       setStatus("Caller ID profile updated and verified.");
@@ -235,7 +244,9 @@ export default function DashboardPage() {
                 <h2 className="truncate text-base font-bold text-[var(--tc-ink)]">
                   {displayName.trim() || "TruthCall Member"}
                 </h2>
-                <p className="tabular-nums text-xs text-[var(--tc-ink-muted)]">{phoneE164}</p>
+                <p className="tabular-nums text-xs text-[var(--tc-ink-muted)]">
+                  {phoneE164 || email || "No phone linked"}
+                </p>
               </div>
             </div>
             {isUnlisted ? (
@@ -248,6 +259,16 @@ export default function DashboardPage() {
               </span>
             )}
           </div>
+          {!phoneE164 && (
+            <input
+              type="text"
+              value={linkPhone}
+              onChange={(e) => setLinkPhone(e.target.value)}
+              placeholder="Link your phone number (e.g. +91 98765 43210)"
+              className="tabular-nums w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2.5 text-sm text-[var(--tc-ink)] focus:border-[#0087FF] focus:outline-none"
+              required
+            />
+          )}
           <input
             type="text"
             value={displayName}

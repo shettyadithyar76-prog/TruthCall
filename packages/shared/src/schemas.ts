@@ -66,7 +66,9 @@ export const CreateReportSchema = z.object({
 export const UpdateProfileSchema = z.object({
   displayName: z.string().min(1).max(80),
   isBusiness: z.boolean().default(false),
-  businessCategory: z.string().max(60).nullable().optional()
+  businessCategory: z.string().max(60).nullable().optional(),
+  phone: z.string().min(4).max(32).optional(),
+  defaultCountry: z.string().length(2).optional()
 });
 
 export const SuggestNameSchema = z.object({

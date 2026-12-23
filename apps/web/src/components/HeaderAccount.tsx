@@ -6,7 +6,8 @@ import { ChevronDown, LogOut, User } from "lucide-react";
 import { apiFetch, getStoredToken, notifyAuthChanged, setStoredToken } from "@/lib/api";
 
 interface AccountInfo {
-  phoneE164: string;
+  phoneE164: string | null;
+  email: string | null;
   displayName: string | null;
 }
 
@@ -46,12 +47,14 @@ export function HeaderAccount() {
       }
       try {
         const me = await apiFetch<{
-          phoneE164: string;
+          phoneE164: string | null;
+          email?: string | null;
           profile: { displayName: string | null } | null;
         }>("/v1/profiles/me");
         if (active) {
           setAccount({
-            phoneE164: me.phoneE164,
+            phoneE164: me.phoneE164 ?? null,
+            email: me.email ?? null,
             displayName: me.profile?.displayName ?? null
           });
         }
@@ -81,7 +84,7 @@ export function HeaderAccount() {
     );
   }
 
-  const label = account.displayName?.trim() || account.phoneE164;
+  const label = account.displayName?.trim() || account.phoneE164 || account.email || "Account";
   const initials = getInitials(account.displayName);
 
   return (

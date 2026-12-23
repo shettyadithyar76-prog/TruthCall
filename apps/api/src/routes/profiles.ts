@@ -27,14 +27,17 @@ export function registerProfileRoutes(
       return reply.code(404).send({ error: "User not found" });
     }
 
-    const [profile] = await db
-      .select()
-      .from(phoneProfiles)
-      .where(eq(phoneProfiles.phoneE164, user.phoneE164))
-      .limit(1);
+    const [profile] = user.phoneE164
+      ? await db
+          .select()
+          .from(phoneProfiles)
+          .where(eq(phoneProfiles.phoneE164, user.phoneE164))
+          .limit(1)
+      : [undefined];
 
     return reply.send({
       phoneE164: user.phoneE164,
+      email: user.email,
       profile: profile ?? null
     });
   });
@@ -55,10 +58,35 @@ export function registerProfileRoutes(
       return reply.code(404).send({ error: "User not found" });
     }
 
+    let phoneE164 = user.phoneE164;
+    if (!phoneE164 && parsed.data.phone) {
+      const normalized = normalizePhoneNumber(
+        parsed.data.phone,
+        parsed.data.defaultCountry as CountryCode | undefined
+      );
+      if (!normalized) {
+        return reply.code(400).send({ error: "Invalid phone number" });
+      }
+      phoneE164 = normalized.e164;
+      const [existing] = await db
+        .select()
+        .from(users)
+        .where(eq(users.phoneE164, phoneE164))
+        .limit(1);
+      if (existing && existing.id !== user.id) {
+        return reply.code(409).send({ error: "Phone number is already linked to another account" });
+      }
+      await db.update(users).set({ phoneE164 }).where(eq(users.id, user.id));
+    }
+
+    if (!phoneE164) {
+      return reply.code(400).send({ error: "Link a phone number to claim your Caller ID profile" });
+    }
+
     const [saved] = await db
       .insert(phoneProfiles)
       .values({
-        phoneE164: user.phoneE164,
+        phoneE164,
         ownerUserId: user.id,
         displayName: parsed.data.displayName,
         isBusiness: parsed.data.isBusiness,
@@ -81,8 +109,8 @@ export function registerProfileRoutes(
       })
       .returning();
 
-    await cache.del(`lookup:${user.phoneE164}`);
-    return reply.send({ profile: saved });
+    await cache.del(`lookup:${phoneE164}`);
+    return reply.send({ phoneE164, profile: saved });
   });
 
   app.post("/v1/profiles/unlist", { preHandler: [requireAuth] }, async (request, reply) => {
@@ -94,6 +122,10 @@ export function registerProfileRoutes(
 
     if (!user) {
       return reply.code(404).send({ error: "User not found" });
+    }
+
+    if (!user.phoneE164) {
+      return reply.code(400).send({ error: "No phone number linked to this account" });
     }
 
     await db

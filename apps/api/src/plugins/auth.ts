@@ -6,6 +6,7 @@ import { sha256Hex } from "../services/cache.js";
 export interface AuthenticatedPrincipal {
   userId: string;
   phoneE164?: string;
+  email?: string;
   via: "jwt" | "api_key";
 }
 
@@ -40,10 +41,11 @@ export function createAuthGuard(db: TruthCallDb) {
     }
 
     try {
-      const payload = await request.jwtVerify<{ sub: string; phoneE164?: string }>();
+      const payload = await request.jwtVerify<{ sub: string; phoneE164?: string; email?: string }>();
       request.principal = {
         userId: payload.sub,
         phoneE164: payload.phoneE164,
+        email: payload.email,
         via: "jwt"
       };
     } catch {
