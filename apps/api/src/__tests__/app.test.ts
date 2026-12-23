@@ -170,4 +170,65 @@ describe("TruthCall API", () => {
     expect(createOtpProvider({ ...base, smsGatewayUsername: undefined, smsGatewayPassword: undefined })).toBeInstanceOf(ConsoleOtpProvider);
     expect(createOtpProvider({ ...base, smsGatewayUsername: "u1", smsGatewayPassword: "p1" })).toBeInstanceOf(AndroidSmsGatewayOtpProvider);
   });
+
+  it("supports POST /v1/lookup/batch with validation and deduplication", async () => {
+    let queryCount = 0;
+    const mockDb = {
+      select: () => {
+        queryCount += 1;
+        return {
+          from: () => ({
+            where: async () =>
+              queryCount === 1
+                ? [
+                    {
+                      phoneE164: "+14155550111",
+                      displayName: "Acme Bank",
+                      isVerified: true,
+                      isBusiness: true,
+                      businessCategory: "Finance",
+                      isUnlisted: false
+                    }
+                  ]
+                : [
+                    {
+                      phoneE164: "+18005550199",
+                      spamScore: 88,
+                      reportCount: 9,
+                      topCategory: "scam",
+                      lastReportedAt: new Date("2026-12-20T00:00:00Z")
+                    }
+                  ]
+          })
+        };
+      }
+    } as unknown as TruthCallDb;
+
+    const app = await buildApp({
+      config: loadConfig(),
+      db: mockDb,
+      cache: new MemoryCacheClient(),
+      otpProvider: new ConsoleOtpProvider()
+    });
+
+    const tooMany = await app.inject({
+      method: "POST",
+      url: "/v1/lookup/batch",
+      payload: { numbers: Array.from({ length: 51 }, (_, i) => `+1415555${String(i).padStart(4, "0")}`) }
+    });
+    expect(tooMany.statusCode).toBe(400);
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/lookup/batch",
+      payload: { numbers: ["+14155550111", "+1 415 555 0111", "+18005550199", "invalid"] }
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(Object.keys(body.results)).toHaveLength(2);
+    expect(body.results["+14155550111"].displayName).toBe("Acme Bank");
+    expect(body.results["+18005550199"].spamScore).toBe(88);
+
+    await app.close();
+  });
 });

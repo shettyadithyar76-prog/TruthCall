@@ -28,6 +28,17 @@ export const LookupResponseSchema = z.object({
 });
 export type LookupResponse = z.infer<typeof LookupResponseSchema>;
 
+export const BatchLookupRequestSchema = z.object({
+  numbers: z.array(z.string().min(4).max(32)).min(1).max(50),
+  country: z.string().length(2).optional()
+});
+export type BatchLookupRequest = z.infer<typeof BatchLookupRequestSchema>;
+
+export const BatchLookupResponseSchema = z.object({
+  results: z.record(z.string(), LookupResponseSchema)
+});
+export type BatchLookupResponse = z.infer<typeof BatchLookupResponseSchema>;
+
 export const RequestOtpSchema = z.object({
   phone: z.string().min(4).max(32),
   defaultCountry: z.string().length(2).optional()

@@ -2,6 +2,13 @@ import { useState } from "react";
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import type { LookupResponse } from "@truthcall/shared";
+import {
+  isDeviceHistorySupported,
+  readRecentCalls,
+  requestCallLogPermission,
+  type DeviceCallEntry
+} from "../../services/deviceHistory";
+import { listOfflineSpam, upsertOfflineSpamBatch } from "../../services/offlineDb";
 import { useTheme } from "../../theme";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://truthcall.vercel.app/api";
@@ -14,6 +21,84 @@ export default function LookupScreen() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<LookupResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [recentCalls, setRecentCalls] = useState<DeviceCallEntry[]>([]);
+  const [callMatches, setCallMatches] = useState<Record<string, { name: string | null; spamScore: number }>>({});
+  const [callsLoading, setCallsLoading] = useState(false);
+  const [callsStatus, setCallsStatus] = useState<string | null>(null);
+
+  async function loadRecentCalls() {
+    setCallsStatus(null);
+    if (!isDeviceHistorySupported()) {
+      setCallsStatus("Call log reading requires the Android TruthCall APK.");
+      return;
+    }
+    const granted = await requestCallLogPermission();
+    if (!granted) {
+      setCallsStatus("Call log permission denied.");
+      return;
+    }
+    setCallsLoading(true);
+    try {
+      const calls = await readRecentCalls(30);
+      setRecentCalls(calls);
+
+      const offline = await listOfflineSpam();
+      const map: Record<string, { name: string | null; spamScore: number }> = {};
+      const offlineSet = new Map(offline.map((o) => [o.phoneE164, o.spamScore]));
+      const unknowns: string[] = [];
+
+      for (const c of calls) {
+        if (offlineSet.has(c.number)) {
+          map[c.number] = { name: c.cachedName, spamScore: offlineSet.get(c.number) ?? 0 };
+        } else if (!unknowns.includes(c.number)) {
+          unknowns.push(c.number);
+        }
+      }
+
+      if (unknowns.length > 0) {
+        try {
+          const res = await fetch(`${API_URL}/v1/lookup/batch`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ numbers: unknowns.slice(0, 50), country })
+          });
+          if (res.ok) {
+            const data = (await res.json()) as { results?: Record<string, LookupResponse> };
+            for (const [e164, info] of Object.entries(data.results ?? {})) {
+              map[e164] = { name: info.displayName, spamScore: info.spamScore };
+            }
+            for (const c of calls) {
+              if (!map[c.number]) {
+                const matched = Object.values(data.results ?? {}).find((r) =>
+                  r.e164.endsWith(c.number.replace(/\D/g, "").slice(-10))
+                );
+                if (matched) {
+                  map[c.number] = { name: matched.displayName, spamScore: matched.spamScore };
+                }
+              }
+            }
+          }
+        } catch {
+          // Offline-only fallback
+        }
+      }
+
+      setCallMatches(map);
+      if (calls.length === 0) setCallsStatus("No recent calls found.");
+    } catch {
+      setCallsStatus("Could not read recent calls.");
+    } finally {
+      setCallsLoading(false);
+    }
+  }
+
+  async function blockCallNumber(num: string) {
+    await upsertOfflineSpamBatch([{ phoneE164: num, spamScore: 100, topCategory: "scam" }]);
+    setCallMatches((prev) => ({
+      ...prev,
+      [num]: { name: prev[num]?.name ?? null, spamScore: 100 }
+    }));
+  }
 
   async function runLookup(target: string, code: "IN" | "US") {
     setError(null);
@@ -287,6 +372,99 @@ export default function LookupScreen() {
             <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{m.label}</Text>
           </View>
         ))}
+      </View>
+
+      {/* Recent Calls */}
+      <Text style={[styles.kicker, { color: theme.textMuted, marginTop: 6 }]}>RECENT CALLS</Text>
+      <View
+        style={[
+          styles.searchBox,
+          {
+            backgroundColor: theme.surface,
+            borderColor: theme.border,
+            borderRadius: theme.cardRadius
+          }
+        ]}
+      >
+        <Pressable
+          onPress={loadRecentCalls}
+          disabled={callsLoading}
+          style={[
+            styles.countryBtn,
+            {
+              backgroundColor: theme.accent,
+              borderColor: theme.accent,
+              borderRadius: theme.controlRadius
+            }
+          ]}
+        >
+          <Text style={[styles.countryText, { color: theme.accentText }]}>
+            {callsLoading ? "Scanning Calls..." : recentCalls.length > 0 ? "Refresh Recent Calls" : "Load Recent Calls"}
+          </Text>
+        </Pressable>
+        {callsStatus && (
+          <Text style={[styles.reportCount, { color: theme.textMuted }]}>{callsStatus}</Text>
+        )}
+        {recentCalls.slice(0, 15).map((call) => {
+          const match = callMatches[call.number];
+          const score = match?.spamScore ?? 0;
+          const display = match?.name || call.cachedName || call.number;
+          return (
+            <View
+              key={call.id}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                paddingVertical: 8,
+                borderTopWidth: 1,
+                borderTopColor: theme.border,
+                gap: 8
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: theme.text, fontSize: 14, fontWeight: "600" }} numberOfLines={1}>
+                  {display}
+                </Text>
+                <Text style={{ color: theme.textMuted, fontSize: 12 }}>
+                  {call.number} · {call.type}
+                  {score > 0 ? ` · ${score}/100` : ""}
+                </Text>
+              </View>
+              <View style={{ flexDirection: "row", gap: 6 }}>
+                <Pressable
+                  onPress={() => {
+                    setPhone(call.number);
+                    void runLookup(call.number, country);
+                  }}
+                  style={{
+                    borderWidth: 1,
+                    borderColor: theme.border,
+                    borderRadius: theme.controlRadius,
+                    paddingHorizontal: 10,
+                    paddingVertical: 6
+                  }}
+                >
+                  <Text style={{ color: theme.text, fontSize: 11, fontWeight: "600" }}>Lookup</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => void blockCallNumber(call.number)}
+                  style={{
+                    borderWidth: 1,
+                    borderColor: score >= 70 ? theme.spam : theme.border,
+                    borderRadius: theme.controlRadius,
+                    paddingHorizontal: 10,
+                    paddingVertical: 6
+                  }}
+                >
+                  <Text style={{ color: score >= 70 ? theme.spam : theme.textMuted, fontSize: 11, fontWeight: "600" }}>
+                    {score >= 100 ? "Blocked" : "Block"}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          );
+        })}
       </View>
 
       {/* Quick-Jump Feature Cards */}

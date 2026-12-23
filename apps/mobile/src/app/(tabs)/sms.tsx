@@ -1,7 +1,18 @@
 import { useEffect, useState } from "react";
-import { View, Text, TextInput, Pressable, FlatList, StyleSheet } from "react-native";
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from "react-native";
 import { analyzeSmsSpam, type SmsAnalysisResult } from "@truthcall/shared";
-import { addSmsRule, listSmsRules, type SmsFilterRule } from "../../services/offlineDb";
+import {
+  isDeviceHistorySupported,
+  readRecentSms,
+  requestSmsPermissions,
+  type DeviceSmsEntry
+} from "../../services/deviceHistory";
+import {
+  addSmsRule,
+  listSmsRules,
+  matchesSmsSpamRule,
+  type SmsFilterRule
+} from "../../services/offlineDb";
 import { useTheme } from "../../theme";
 
 export default function SmsFilterScreen() {
@@ -10,10 +21,55 @@ export default function SmsFilterScreen() {
   const [rules, setRules] = useState<SmsFilterRule[]>([]);
   const [sampleSms, setSampleSms] = useState("");
   const [scanResult, setScanResult] = useState<SmsAnalysisResult | null>(null);
+  const [inbox, setInbox] = useState<(DeviceSmsEntry & { analysis: SmsAnalysisResult; ruleMatch: boolean })[]>([]);
+  const [inboxFilter, setInboxFilter] = useState<"all" | "flagged">("all");
+  const [inboxStatus, setInboxStatus] = useState<string | null>(null);
+  const [scanningInbox, setScanningInbox] = useState(false);
 
   useEffect(() => {
     void listSmsRules().then(setRules);
   }, []);
+
+  async function handleScanInbox() {
+    setInboxStatus(null);
+    if (!isDeviceHistorySupported()) {
+      setInboxStatus("SMS inbox scanning requires the Android TruthCall APK.");
+      return;
+    }
+    const granted = await requestSmsPermissions();
+    if (!granted) {
+      setInboxStatus("SMS permission denied.");
+      return;
+    }
+    setScanningInbox(true);
+    try {
+      const messages = await readRecentSms(30);
+      const currentRules = await listSmsRules();
+      const scored = messages.map((msg) => ({
+        ...msg,
+        analysis: analyzeSmsSpam(msg.body),
+        ruleMatch: matchesSmsSpamRule(msg.body, currentRules)
+      }));
+      setInbox(scored);
+      if (scored.length === 0) setInboxStatus("No SMS messages found.");
+    } catch {
+      setInboxStatus("Failed to read SMS inbox.");
+    } finally {
+      setScanningInbox(false);
+    }
+  }
+
+  async function handleBlockSender(sender: string) {
+    if (!sender.trim()) return;
+    await addSmsRule(sender.trim(), false);
+    setRules(await listSmsRules());
+    setInboxStatus(`Blocked sender pattern "${sender.trim()}" locally.`);
+  }
+
+  const visibleInbox =
+    inboxFilter === "flagged"
+      ? inbox.filter((m) => m.analysis.riskScore >= 25 || m.ruleMatch)
+      : inbox;
 
   async function handleAdd() {
     if (!pattern.trim()) return;
@@ -28,7 +84,10 @@ export default function SmsFilterScreen() {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.bg }]}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: theme.bg }]}
+      contentContainerStyle={{ gap: 14, paddingBottom: 32 }}
+    >
       <Text style={[styles.title, { color: theme.text }]}>On-Device SMS Filter</Text>
       <View
         style={[
@@ -123,11 +182,95 @@ export default function SmsFilterScreen() {
           <Text style={[styles.buttonText, { color: theme.accentText }]}>Add</Text>
         </Pressable>
       </View>
-      <FlatList
-        data={rules}
-        keyExtractor={(r) => String(r.id)}
-        renderItem={({ item }) => (
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: theme.surface,
+            borderColor: theme.border,
+            borderRadius: theme.cardRadius
+          }
+        ]}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>RECENT INBOX (100% LOCAL)</Text>
+          <View style={{ flexDirection: "row", gap: 6 }}>
+            {(["all", "flagged"] as const).map((f) => {
+              const active = inboxFilter === f;
+              return (
+                <Pressable
+                  key={f}
+                  onPress={() => setInboxFilter(f)}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    borderRadius: theme.controlRadius,
+                    borderWidth: 1,
+                    borderColor: active ? theme.accent : theme.border,
+                    backgroundColor: active ? theme.accent : theme.bg
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: "600", color: active ? theme.accentText : theme.textMuted }}>
+                    {f === "all" ? "All" : "Flagged"}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        <Pressable
+          disabled={scanningInbox}
+          onPress={handleScanInbox}
+          style={[
+            styles.button,
+            {
+              backgroundColor: theme.accent,
+              borderColor: theme.accent,
+              borderRadius: theme.controlRadius
+            }
+          ]}
+        >
+          <Text style={[styles.buttonText, { color: theme.accentText }]}>
+            {scanningInbox ? "Scanning Inbox..." : "Scan Recent SMS Inbox"}
+          </Text>
+        </Pressable>
+        {inboxStatus && <Text style={[styles.resultMeta, { color: theme.textMuted }]}>{inboxStatus}</Text>}
+        {visibleInbox.slice(0, 15).map((msg) => {
+          const flagged = msg.analysis.riskScore >= 60 || msg.ruleMatch;
+          return (
+            <View
+              key={msg.id}
+              style={{
+                borderTopWidth: 1,
+                borderTopColor: theme.border,
+                paddingTop: 8,
+                gap: 4
+              }}
+            >
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <Text style={{ color: theme.text, fontSize: 13, fontWeight: "600" }}>{msg.address}</Text>
+                <Text style={{ color: flagged ? theme.spam : theme.safe, fontSize: 11, fontWeight: "700" }}>
+                  {msg.ruleMatch ? "RULE MATCH" : `${msg.analysis.verdict.toUpperCase()} · ${msg.analysis.riskScore}/100`}
+                </Text>
+              </View>
+              <Text style={{ color: theme.textSecondary, fontSize: 12 }} numberOfLines={2}>
+                {msg.body}
+              </Text>
+              <Pressable
+                onPress={() => void handleBlockSender(msg.address)}
+                style={{ alignSelf: "flex-start", paddingVertical: 2 }}
+              >
+                <Text style={{ color: theme.spam, fontSize: 11, fontWeight: "600" }}>Block Sender</Text>
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+
+      <View>
+        {rules.map((item) => (
           <View
+            key={String(item.id)}
             style={[
               styles.ruleCard,
               {
@@ -139,9 +282,9 @@ export default function SmsFilterScreen() {
           >
             <Text style={[styles.ruleText, { color: theme.text }]}>{item.pattern}</Text>
           </View>
-        )}
-      />
-    </View>
+        ))}
+      </View>
+    </ScrollView>
   );
 }
 
