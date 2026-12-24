@@ -33,7 +33,7 @@ html.dark {
 body {
   background-color: var(--tc-bg);
   color: var(--tc-ink);
-  font-family: var(--font-eb-garamond), Georgia, serif;
+  font-family: var(--font-host-grotesk), -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 h1,

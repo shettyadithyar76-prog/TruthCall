@@ -93,27 +93,27 @@ export function HomeLight(props: TruthCallHomeProps) {
   const isCaution = (result?.spamScore ?? 0) >= 30 && !isHighSpam;
 
   return (
-    <div className="space-y-24 pb-16 pt-12 lg:pt-24">
-      {/* 3. Centered Hero */}
-      <section id="lookup" className="text-center space-y-10">
-        <div className="mx-auto max-w-2xl space-y-6">
-          <h1 className="font-display text-[53px] leading-[1.04] font-medium tracking-tight text-[var(--tc-ink)] lg:text-[70px]">
+    <div className="space-y-20 pb-8 pt-2 lg:pt-6">
+      {/* 1. Centered Hero */}
+      <section id="lookup" className="text-center space-y-8">
+        <div className="mx-auto max-w-2xl space-y-4">
+          <h1 className="font-display text-4xl leading-[1.06] font-semibold tracking-tight text-[var(--tc-ink)] sm:text-5xl lg:text-[60px]">
             Know who is calling, before you pick up.
           </h1>
-          <p className="mx-auto max-w-xl text-lg leading-relaxed text-[var(--tc-ink-2)]">
+          <p className="mx-auto max-w-xl text-base leading-relaxed text-[var(--tc-ink-2)] sm:text-lg">
             Opt-in verified caller ID and real-time community spam protection. Built open-source with zero contact-book scraping.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1 font-display">
-            <a
-              href="#light-lookup-input"
-              className="tc-btn rounded-full bg-[var(--tc-accent)] px-7 py-3 text-sm font-medium text-[var(--tc-accent-ink)] hover:opacity-90 transition-opacity"
+            <Link
+              href="/community"
+              className="tc-btn rounded-full bg-[var(--tc-accent)] px-6 py-2.5 text-sm font-medium text-[var(--tc-accent-ink)] hover:opacity-90 transition-opacity"
             >
-              Search a number
-            </a>
+              Browse Community
+            </Link>
             <Link
               href="/dashboard"
-              className="tc-btn rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-7 py-3 text-sm font-medium text-[var(--tc-ink)] hover:border-[var(--tc-accent)] transition-colors"
+              className="tc-btn rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-6 py-2.5 text-sm font-medium text-[var(--tc-ink)] hover:border-[var(--tc-accent)] transition-colors"
             >
               Open Dashboard
             </Link>
@@ -300,7 +300,7 @@ export function HomeLight(props: TruthCallHomeProps) {
                     <p className="text-xs text-[var(--tc-ink-muted)]">Community flagged · Scam</p>
                   </div>
                   <span className="font-display tabular-nums rounded-full bg-[#c8303a] px-3 py-1 text-xs font-medium text-white">
-                    84/100
+                    Scam · 84/100
                   </span>
                 </div>
               </div>
@@ -312,8 +312,8 @@ export function HomeLight(props: TruthCallHomeProps) {
         <div className="mx-auto grid max-w-3xl grid-cols-2 gap-6 pt-2 sm:grid-cols-4 sm:divide-x sm:divide-[var(--tc-border)]">
           {[
             { num: "0", label: "contacts scraped" },
-            { num: "30d", label: "spam decay" },
-            { num: "100%", label: "AGPL-3.0" },
+            { num: "30d", label: "spam half-life" },
+            { num: "AGPL-3.0", label: "open-source" },
             { num: "24/7", label: "offline blocklist" }
           ].map((item) => (
             <div key={item.label} className="px-4 text-center">
@@ -357,33 +357,39 @@ export function HomeLight(props: TruthCallHomeProps) {
               </div>
 
               <form onSubmit={handleReport} className="space-y-3 font-display">
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  <select
-                    value={reportCategory}
-                    onChange={(e) => setReportCategory(e.target.value as SpamCategory)}
-                    className="rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface)] px-4 py-2 text-sm text-[var(--tc-ink)] focus:outline-none"
-                  >
-                    {categories.map((c) => (
-                      <option key={c} value={c}>
-                        {c.replace("_", " ")}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    value={reportComment}
-                    onChange={(e) => setReportComment(e.target.value)}
-                    placeholder="Optional note (e.g. Fake bank KYC)"
-                    className="rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-2 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)] focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={!result}
-                  className="tc-btn rounded-full bg-[var(--tc-accent)] px-5 py-2 text-xs font-medium text-[var(--tc-accent-ink)] hover:opacity-90 disabled:opacity-40"
+                <select
+                  value={reportCategory}
+                  onChange={(e) => setReportCategory(e.target.value as SpamCategory)}
+                  className="w-full rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface)] px-4 py-2 text-sm text-[var(--tc-ink)] focus:outline-none"
                 >
-                  {result ? `Submit report for ${result.e164}` : "Run a lookup above to report"}
-                </button>
+                  {categories.map((c) => (
+                    <option key={c} value={c}>
+                      {c.replace("_", " ")}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={reportComment}
+                  onChange={(e) => setReportComment(e.target.value)}
+                  placeholder="Optional note (e.g. Fake bank KYC call)"
+                  className="w-full rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-2 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)] focus:outline-none"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="submit"
+                    disabled={!result}
+                    className="tc-btn rounded-full bg-[var(--tc-accent)] px-5 py-2 text-xs font-medium text-[var(--tc-accent-ink)] hover:opacity-90 disabled:opacity-40"
+                  >
+                    {result ? `Submit report for ${result.e164}` : "Run a lookup above first"}
+                  </button>
+                  <Link
+                    href="/community"
+                    className="rounded-full border border-[var(--tc-border)] px-4 py-2 text-xs font-medium text-[var(--tc-ink-2)] hover:text-[var(--tc-ink)]"
+                  >
+                    Report any number →
+                  </Link>
+                </div>
               </form>
             </div>
           </div>
@@ -515,21 +521,21 @@ export function HomeLight(props: TruthCallHomeProps) {
       {/* 5. Testimonials */}
       <section className="space-y-6">
         <div className="space-y-1">
-          <p className="font-display text-xs uppercase tracking-wider text-[var(--tc-accent)]">Community</p>
+          <p className="font-display text-xs uppercase tracking-wider text-[var(--tc-accent)]">Reviews</p>
           <h2 className="font-display text-3xl font-medium tracking-tight text-[var(--tc-ink)]">
             Trusted by privacy-first teams.
           </h2>
         </div>
 
-        <div className="space-y-4">
+        <div className="grid gap-4 md:grid-cols-3">
           {testimonials.map((t) => (
             <div
               key={t.name}
-              className="rounded-[16px] border border-[var(--tc-border)] bg-[var(--tc-surface)] p-6 grid gap-6 md:grid-cols-12 md:items-center"
+              className="flex flex-col justify-between gap-6 rounded-[16px] border border-[var(--tc-border)] bg-[var(--tc-surface)] p-6"
             >
-              <p className="text-lg leading-relaxed text-[var(--tc-ink-2)] md:col-span-8">“{t.quote}”</p>
-              <div className="flex items-center gap-3 md:col-span-4 md:justify-end font-display">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--tc-accent)] text-xs font-medium text-[var(--tc-accent-ink)]">
+              <p className="text-sm leading-relaxed text-[var(--tc-ink-2)]">“{t.quote}”</p>
+              <div className="flex items-center gap-3 font-display">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--tc-accent)] text-xs font-medium text-[var(--tc-accent-ink)]">
                   {t.initials}
                 </span>
                 <div>
@@ -568,7 +574,8 @@ export function HomeLight(props: TruthCallHomeProps) {
               >
                 Download APK
               </a>
-              <code className="block rounded-[16px] border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-[11px] text-[var(--tc-ink-2)] overflow-x-auto">
+              <code className="flex items-center gap-1.5 rounded-[16px] border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-[10px] text-[var(--tc-ink-2)] whitespace-nowrap overflow-x-auto">
+                <Terminal className="h-3.5 w-3.5 shrink-0 text-[var(--tc-accent)]" />
                 pnpm --filter @truthcall/mobile android
               </code>
             </div>
@@ -590,7 +597,8 @@ export function HomeLight(props: TruthCallHomeProps) {
               >
                 Build iOS Client
               </a>
-              <code className="block rounded-[16px] border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-[11px] text-[var(--tc-ink-2)] overflow-x-auto">
+              <code className="flex items-center gap-1.5 rounded-[16px] border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-[10px] text-[var(--tc-ink-2)] whitespace-nowrap overflow-x-auto">
+                <Terminal className="h-3.5 w-3.5 shrink-0 text-[var(--tc-accent)]" />
                 pnpm --filter @truthcall/mobile ios
               </code>
             </div>
@@ -610,7 +618,7 @@ export function HomeLight(props: TruthCallHomeProps) {
               >
                 API Keys & Webhooks
               </Link>
-              <code className="flex items-center gap-1.5 rounded-[16px] border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-[11px] text-[var(--tc-ink-2)] overflow-x-auto">
+              <code className="flex items-center gap-1.5 rounded-[16px] border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-[10px] text-[var(--tc-ink-2)] whitespace-nowrap overflow-x-auto">
                 <Terminal className="h-3.5 w-3.5 shrink-0 text-[var(--tc-accent)]" />
                 docker compose up -d
               </code>
@@ -637,63 +645,6 @@ export function HomeLight(props: TruthCallHomeProps) {
           ))}
         </div>
       </section>
-
-      {/* 8. Footer */}
-      <footer className="space-y-12 pt-10">
-        <div className="grid gap-8 border-t border-[var(--tc-border)] pt-10 sm:grid-cols-3 font-display">
-          <div className="space-y-2 text-sm">
-            <p className="font-medium text-[var(--tc-ink)]">Product</p>
-            <ul className="space-y-1.5 text-[var(--tc-ink-muted)]">
-              <li><a href="#lookup" className="hover:text-[var(--tc-ink)]">Phone Lookup</a></li>
-              <li><a href="#features" className="hover:text-[var(--tc-ink)]">Spam Scoring</a></li>
-              <li><a href="#download" className="hover:text-[var(--tc-ink)]">Mobile Apps</a></li>
-            </ul>
-          </div>
-          <div className="space-y-2 text-sm">
-            <p className="font-medium text-[var(--tc-ink)]">Developers</p>
-            <ul className="space-y-1.5 text-[var(--tc-ink-muted)]">
-              <li><Link href="/dashboard" className="hover:text-[var(--tc-ink)]">API Keys & Webhooks</Link></li>
-              <li><a href="https://github.com/shettyadithyar76-prog/TruthCall" target="_blank" rel="noreferrer" className="hover:text-[var(--tc-ink)]">Source Code</a></li>
-              <li><a href="#faq" className="hover:text-[var(--tc-ink)]">Self-Hosting FAQ</a></li>
-            </ul>
-          </div>
-          <div className="space-y-2 text-sm">
-            <p className="font-medium text-[var(--tc-ink)]">Legal</p>
-            <ul className="space-y-1.5 text-[var(--tc-ink-muted)]">
-              <li><span>AGPL-3.0 License</span></li>
-              <li><span>Zero Contact Scraping</span></li>
-              <li><Link href="/login" className="hover:text-[var(--tc-ink)]">Account & Deletion</Link></li>
-            </ul>
-          </div>
-        </div>
-
-        <p className="font-display select-none text-center text-[14vw] leading-none font-medium tracking-tighter text-[var(--tc-border)]">
-          TruthCall
-        </p>
-
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--tc-border)] pt-6 text-xs font-display text-[var(--tc-ink-muted)]">
-          <span>© {new Date().getFullYear()} TruthCall · Open-Source (AGPL-3.0)</span>
-          <div className="flex items-center gap-4">
-            <a
-              href="https://github.com/shettyadithyar76-prog/TruthCall"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[var(--tc-ink)]"
-            >
-              GitHub
-            </a>
-            <a
-              href="https://github.com/shettyadithyar76-prog/TruthCall/releases"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[var(--tc-ink)]"
-            >
-              Releases
-            </a>
-          </div>
-          <span>Zero contact-book scraping</span>
-        </div>
-      </footer>
     </div>
   );
 }

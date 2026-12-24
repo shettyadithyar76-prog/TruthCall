@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ChevronDown, LogOut, User } from "lucide-react";
 import { apiFetch, getStoredToken, notifyAuthChanged, setStoredToken } from "@/lib/api";
 
@@ -22,6 +23,7 @@ function getInitials(name: string | null): string | null {
 }
 
 export function HeaderAccount() {
+  const pathname = usePathname();
   const [account, setAccount] = useState<AccountInfo | null>(null);
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -74,10 +76,11 @@ export function HeaderAccount() {
   }, []);
 
   if (!account) {
+    if (pathname === "/login") return null;
     return (
       <Link
         href="/login"
-        className="tc-btn tc-sharp font-display rounded-full bg-[#0e7a5f] px-4 py-1.5 font-medium text-[#fcfcfd] hover:opacity-90 dark:border dark:border-[#222325] dark:bg-[#16161a] transition-opacity"
+        className="tc-btn font-display rounded-full bg-[var(--tc-accent)] px-4 py-1.5 font-medium text-[var(--tc-accent-ink)] hover:opacity-90 transition-opacity"
       >
         Sign In
       </Link>

@@ -146,9 +146,9 @@ export default function CommunityPage() {
         </p>
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-12">
-        {/* Left: Tabbed Contribute Card */}
-        <section className="lg:col-span-5">
+      <div className="grid items-start gap-8 lg:grid-cols-12">
+        {/* Left: Sticky Tabbed Contribute Card */}
+        <section className="lg:col-span-5 lg:sticky lg:top-24 lg:self-start">
           <div className="tc-card p-6 space-y-5">
             <div className="grid grid-cols-2 gap-2 font-display">
               <button

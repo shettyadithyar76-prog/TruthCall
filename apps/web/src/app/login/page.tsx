@@ -137,36 +137,48 @@ export default function LoginPage() {
           </div>
 
           <form onSubmit={requestOtp} className="space-y-4">
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-3 text-sm text-[var(--tc-ink)] focus:border-[var(--tc-accent)] focus:outline-none"
-              required
-            />
-
-            <div className="flex gap-2">
-              <select
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                aria-label="Country"
-                className="rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-3 text-sm font-medium text-[var(--tc-ink)]"
-              >
-                <option value="US">US (+1)</option>
-                <option value="IN">IN (+91)</option>
-                <option value="GB">GB (+44)</option>
-                <option value="DE">DE (+49)</option>
-                <option value="AU">AU (+61)</option>
-              </select>
+            <div className="space-y-1.5">
+              <label htmlFor="login-email" className="block text-xs font-medium text-[var(--tc-ink-2)]">
+                Email address (receives 6-digit code)
+              </label>
               <input
-                type="text"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+1 415 555 2671"
-                className="tabular-nums flex-1 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-3 text-sm text-[var(--tc-ink)] focus:border-[var(--tc-accent)] focus:outline-none"
+                id="login-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-3 text-sm text-[var(--tc-ink)] focus:border-[var(--tc-accent)] focus:outline-none"
                 required
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="login-phone" className="block text-xs font-medium text-[var(--tc-ink-2)]">
+                Phone number to link with your Caller ID
+              </label>
+              <div className="flex gap-2">
+                <select
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  aria-label="Country"
+                  className="rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-3 text-sm font-medium text-[var(--tc-ink)]"
+                >
+                  <option value="US">US (+1)</option>
+                  <option value="IN">IN (+91)</option>
+                  <option value="GB">GB (+44)</option>
+                  <option value="DE">DE (+49)</option>
+                  <option value="AU">AU (+61)</option>
+                </select>
+                <input
+                  id="login-phone"
+                  type="text"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+1 415 555 2671"
+                  className="tabular-nums flex-1 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-3 text-sm text-[var(--tc-ink)] focus:border-[var(--tc-accent)] focus:outline-none"
+                  required
+                />
+              </div>
             </div>
             <button
               type="submit"
