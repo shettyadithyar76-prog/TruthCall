@@ -14,14 +14,19 @@ let appPromise: ReturnType<typeof buildApp> | null = null;
 function getApp() {
   if (!appPromise) {
     const config = loadConfig();
-    const { db } = createDb(config.databaseUrl);
-    appPromise = buildApp({
-      config,
-      db,
-      cache: new MemoryCacheClient(),
-      otpProvider: createOtpProvider(config),
-      enrichmentProvider: createEnrichmentProvider(config)
-    });
+    const { db, client } = createDb(config.databaseUrl);
+    appPromise = (async () => {
+      // Idempotent schema update for Google Sign-In (nullable phone_e164 + unique email)
+      await client`ALTER TABLE users ALTER COLUMN phone_e164 DROP NOT NULL`.catch(() => {});
+      await client`ALTER TABLE users ADD COLUMN IF NOT EXISTS email text UNIQUE`.catch(() => {});
+      return buildApp({
+        config,
+        db,
+        cache: new MemoryCacheClient(),
+        otpProvider: createOtpProvider(config),
+        enrichmentProvider: createEnrichmentProvider(config)
+      });
+    })();
   }
   return appPromise;
 }
