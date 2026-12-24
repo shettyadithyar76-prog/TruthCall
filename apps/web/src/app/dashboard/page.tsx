@@ -143,8 +143,15 @@ export default function DashboardPage() {
   }
 
   async function removeBlock(e164: string) {
-    await apiFetch(`/v1/blocklist/${encodeURIComponent(e164)}`, { method: "DELETE" });
-    await loadDashboard();
+    const prev = blocklist;
+    setBlocklist((list) => list.filter((b) => b.blockedE164 !== e164));
+    try {
+      await apiFetch(`/v1/blocklist/${encodeURIComponent(e164)}`, { method: "DELETE" });
+      setStatus(`Removed ${e164} from your blocklist.`);
+    } catch (err) {
+      setBlocklist(prev);
+      setStatus(err instanceof Error ? err.message : "Failed to remove number.");
+    }
   }
 
   async function createKey(e: React.FormEvent) {
@@ -159,8 +166,14 @@ export default function DashboardPage() {
   }
 
   async function revokeKey(id: string) {
-    await apiFetch(`/v1/keys/${id}`, { method: "DELETE" });
-    await loadDashboard();
+    const prev = keys;
+    setKeys((list) => list.filter((k) => k.id !== id));
+    try {
+      await apiFetch(`/v1/keys/${id}`, { method: "DELETE" });
+    } catch (err) {
+      setKeys(prev);
+      setStatus(err instanceof Error ? err.message : "Failed to revoke API key.");
+    }
   }
 
   async function createWebhook(e: React.FormEvent) {
@@ -178,8 +191,14 @@ export default function DashboardPage() {
   }
 
   async function deleteWebhook(id: string) {
-    await apiFetch(`/v1/webhooks/${id}`, { method: "DELETE" });
-    await loadDashboard();
+    const prev = hooks;
+    setHooks((list) => list.filter((h) => h.id !== id));
+    try {
+      await apiFetch(`/v1/webhooks/${id}`, { method: "DELETE" });
+    } catch (err) {
+      setHooks(prev);
+      setStatus(err instanceof Error ? err.message : "Failed to delete webhook.");
+    }
   }
 
   async function copyText(text: string, label: string) {

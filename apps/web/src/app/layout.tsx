@@ -62,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
+        <main className="tc-page-enter mx-auto w-full max-w-5xl flex-1 px-6 py-10">
           <AuthGate>{children}</AuthGate>
         </main>
 

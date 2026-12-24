@@ -48,13 +48,14 @@ export default function CommunityPage() {
 
   const [filter, setFilter] = useState<"all" | "named" | "spam">("all");
   const [search, setSearch] = useState("");
+  const [pageLimit, setPageLimit] = useState(15);
   const [items, setItems] = useState<CommunityFeedItem[]>([]);
   const [loadingFeed, setLoadingFeed] = useState(false);
 
-  async function loadFeed(activeFilter = filter, q = search) {
+  async function loadFeed(activeFilter = filter, q = search, limit = pageLimit) {
     setLoadingFeed(true);
     try {
-      const params = new URLSearchParams({ filter: activeFilter, limit: "30" });
+      const params = new URLSearchParams({ filter: activeFilter, limit: String(limit) });
       if (q.trim()) params.set("q", q.trim());
       const data = await apiFetch<{ items: CommunityFeedItem[] }>(
         `/v1/community/feed?${params.toString()}`
@@ -71,9 +72,16 @@ export default function CommunityPage() {
     setSignedIn(Boolean(getStoredToken()));
     const onAuth = () => setSignedIn(Boolean(getStoredToken()));
     window.addEventListener("truthcall-auth-changed", onAuth);
-    void loadFeed("all", "");
     return () => window.removeEventListener("truthcall-auth-changed", onAuth);
   }, []);
+
+  // Debounce search input by 300ms so typing doesn't spam the API
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadFeed(filter, search, pageLimit);
+    }, search ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [filter, search, pageLimit]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -353,9 +361,8 @@ export default function CommunityPage() {
                 type="text"
                 value={search}
                 onChange={(e) => {
-                  const val = e.target.value;
-                  setSearch(val);
-                  void loadFeed(filter, val);
+                  setSearch(e.target.value);
+                  setPageLimit(15);
                 }}
                 placeholder="Search by phone, caller name, or spam category…"
                 className="w-full bg-transparent py-2 text-sm text-[var(--tc-ink)] placeholder:text-[var(--tc-ink-muted)] focus:outline-none"
@@ -373,8 +380,25 @@ export default function CommunityPage() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <div className="tc-card tc-reveal p-6 text-sm text-[var(--tc-ink-muted)]">
-              No community entries match yet. Tag a caller or report a scammer on the left to populate the directory.
+            <div className="tc-card tc-reveal p-6 space-y-3 text-sm text-[var(--tc-ink-muted)]">
+              <p>
+                {search || filter !== "all"
+                  ? "No entries match your current filter."
+                  : "No community entries yet. Tag a caller or report a scammer on the left to populate the directory."}
+              </p>
+              {(search || filter !== "all") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setFilter("all");
+                    setPageLimit(15);
+                  }}
+                  className="tc-btn rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-4 py-1.5 text-xs font-medium text-[var(--tc-ink)] hover:border-[var(--tc-accent)]"
+                >
+                  Clear filters
+                </button>
+              )}
             </div>
           ) : (
             <div className="tc-reveal space-y-3">
@@ -431,6 +455,15 @@ export default function CommunityPage() {
                   </div>
                 );
               })}
+              {items.length >= pageLimit && pageLimit < 100 && (
+                <button
+                  type="button"
+                  onClick={() => setPageLimit((prev) => prev + 15)}
+                  className="tc-btn w-full rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] py-2.5 text-xs font-medium text-[var(--tc-ink)] hover:border-[var(--tc-accent)]"
+                >
+                  Load more entries
+                </button>
+              )}
             </div>
           )}
         </section>
