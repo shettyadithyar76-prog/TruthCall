@@ -122,10 +122,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <div className="space-y-2.5">
                 <p className="font-semibold text-[var(--tc-ink)]">Privacy</p>
                 <ul className="space-y-1.5 text-[var(--tc-ink-muted)]">
-                  <li>Zero contact-book scraping</li>
-                  <li>On-device SMS phishing checks</li>
                   <li>
-                    <Link href="/login" className="hover:text-[var(--tc-ink)]">
+                    <Link href="/#faq" className="hover:text-[var(--tc-ink)]">
+                      Privacy FAQ
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/#features" className="hover:text-[var(--tc-ink)]">
+                      On-Device SMS Filter
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/dashboard" className="hover:text-[var(--tc-ink)]">
                       Account &amp; Unlisting
                     </Link>
                   </li>
