@@ -60,7 +60,10 @@ export function HeaderAccount() {
             displayName: me.profile?.displayName ?? null
           });
         }
-      } catch {
+      } catch (err) {
+        if (err instanceof Error && /401|Authentication required/i.test(err.message)) {
+          setStoredToken(null);
+        }
         if (active) setAccount(null);
       }
     }

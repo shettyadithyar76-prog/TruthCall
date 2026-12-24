@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Host_Grotesk } from "next/font/google";
 import Link from "next/link";
 import { Shield } from "lucide-react";
+import { AuthGate } from "@/components/AuthGate";
 import { HeaderAccount } from "@/components/HeaderAccount";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import "./globals.css";
@@ -61,7 +62,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">{children}</main>
+        <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
+          <AuthGate>{children}</AuthGate>
+        </main>
 
         <footer className="mt-16 border-t border-[var(--tc-border)] bg-[var(--tc-surface-soft)]/60">
           <div className="mx-auto max-w-5xl px-6 py-10">

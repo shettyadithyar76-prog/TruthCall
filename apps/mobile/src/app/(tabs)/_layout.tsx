@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { Tabs, useRouter } from "expo-router";
+import { Tabs, usePathname, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { ThemeProvider, useTheme } from "../../theme";
 
@@ -260,11 +260,34 @@ function TabGlyph({ label, focused, color }: { label: string; focused: boolean; 
 
 function TabsShell() {
   const { theme } = useTheme();
+  const router = useRouter();
+  const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [hasToken, setHasToken] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function check() {
+      const token = await SecureStore.getItemAsync("truthcall_token").catch(() => null);
+      if (!active) return;
+      setHasToken(Boolean(token));
+      if (!token && pathname !== "/profile" && pathname !== "/(tabs)/profile") {
+        router.replace("/(tabs)/profile");
+      }
+    }
+    void check();
+    const timer = setInterval(() => void check(), 1500);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [pathname, router]);
+
+  const isSignedIn = hasToken === true;
 
   return (
     <>
-      <DrawerMenu visible={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      {isSignedIn && <DrawerMenu visible={drawerOpen} onClose={() => setDrawerOpen(false)} />}
       <Tabs
         screenOptions={{
           headerStyle: {
@@ -274,24 +297,27 @@ function TabsShell() {
           },
           headerTintColor: theme.text,
           headerTitleStyle: { fontWeight: "600" },
-          headerLeft: () => (
-            <Pressable
-              onPress={() => setDrawerOpen(true)}
-              style={{ marginLeft: 16, padding: 6 }}
-              accessibilityLabel="Open navigation menu"
-            >
-              <HamburgerIcon color={theme.text} />
-            </Pressable>
-          ),
-          headerRight: () => <HeaderSignInButton />,
-          tabBarStyle: {
-            backgroundColor: theme.surface,
-            borderTopColor: theme.border,
-            borderTopWidth: 1,
-            height: 58,
-            paddingBottom: 6,
-            paddingTop: 6
-          },
+          headerLeft: () =>
+            isSignedIn ? (
+              <Pressable
+                onPress={() => setDrawerOpen(true)}
+                style={{ marginLeft: 16, padding: 6 }}
+                accessibilityLabel="Open navigation menu"
+              >
+                <HamburgerIcon color={theme.text} />
+              </Pressable>
+            ) : null,
+          headerRight: () => (isSignedIn ? <HeaderSignInButton /> : null),
+          tabBarStyle: isSignedIn
+            ? {
+                backgroundColor: theme.surface,
+                borderTopColor: theme.border,
+                borderTopWidth: 1,
+                height: 58,
+                paddingBottom: 6,
+                paddingTop: 6
+              }
+            : { display: "none" },
           tabBarActiveTintColor: theme.mode === "light" ? theme.accent : theme.text,
           tabBarInactiveTintColor: theme.textMuted
         }}
