@@ -15,6 +15,7 @@ import {
   Terminal
 } from "lucide-react";
 import type { LookupResponse, SmsAnalysisResult, SpamCategory } from "@truthcall/shared";
+import { CopyButton } from "@/components/CopyButton";
 
 export interface TruthCallHomeProps {
   phone: string;
@@ -206,9 +207,12 @@ export function HomeLight(props: TruthCallHomeProps) {
               <div className="rounded-[16px] border border-[var(--tc-border)] bg-[var(--tc-bg)] p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="font-display text-xs uppercase tracking-wider text-[var(--tc-ink-muted)] tabular-nums">
-                      {result.country ?? "INTL"} · {result.e164}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <p className="font-display text-xs uppercase tracking-wider text-[var(--tc-ink-muted)] tabular-nums">
+                        {result.country ?? "INTL"} · {result.e164}
+                      </p>
+                      <CopyButton value={result.e164} label="phone number" />
+                    </div>
                     <h3 className="font-display mt-1 flex items-center gap-2 text-xl font-medium text-[var(--tc-ink)]">
                       {result.unlisted ? "Unlisted Number" : result.displayName ?? "Unknown Caller"}
                       {result.isVerified && <BadgeCheck className="h-5 w-5 text-[var(--tc-accent)]" />}

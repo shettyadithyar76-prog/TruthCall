@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BadgeCheck, Ban, Building2, Flag, RefreshCw, Search, Tag } from "lucide-react";
 import type { SpamCategory } from "@truthcall/shared";
 import { apiFetch, getStoredToken } from "@/lib/api";
+import { CopyButton } from "@/components/CopyButton";
 
 interface CommunityFeedItem {
   id: string;
@@ -386,6 +387,7 @@ export default function CommunityPage() {
                         <span className="tabular-nums text-sm font-medium text-[var(--tc-ink)]">
                           {item.phoneE164}
                         </span>
+                        <CopyButton value={item.phoneE164} label="phone number" />
                         <span
                           className={`tc-sharp rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                             isSpam
