@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { ShieldCheck, ArrowLeft, Mail } from "lucide-react";
-import { apiFetch, setStoredToken } from "@/lib/api";
+import { apiFetch, getStoredToken, setStoredToken } from "@/lib/api";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
 import { OtpInput } from "@/components/OtpInput";
 
@@ -18,6 +18,12 @@ export default function LoginPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (getStoredToken()) {
+      router.replace("/dashboard");
+    }
+  }, [router]);
 
   async function signInWithGoogle() {
     setError(null);

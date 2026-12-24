@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, Copy, EyeOff, KeyRound, LogOut, Trash2, User, Webhook } from "lucide-react";
-import { apiFetch, getStoredToken, notifyAuthChanged, setStoredToken } from "@/lib/api";
+import { ApiError, apiFetch, getStoredToken, notifyAuthChanged, setStoredToken } from "@/lib/api";
 import { HoldToConfirmButton, ProgressButton } from "@/components/MotionPrimitives";
 
 interface BlocklistItem {
@@ -73,17 +73,21 @@ export default function DashboardPage() {
       setBusinessCategory(me.profile?.businessCategory ?? "");
       setIsUnlisted(me.profile?.isUnlisted ?? false);
 
-      const bl = await apiFetch<{ items: BlocklistItem[] }>("/v1/blocklist");
-      setBlocklist(bl.items);
-
-      const ks = await apiFetch<{ keys: ApiKeyItem[] }>("/v1/keys");
-      setKeys(ks.keys);
-
-      const wh = await apiFetch<{ webhooks: WebhookItem[] }>("/v1/webhooks");
-      setHooks(wh.webhooks);
-    } catch {
-      setStoredToken(null);
-      setHasToken(false);
+      const [bl, ks, wh] = await Promise.allSettled([
+        apiFetch<{ items: BlocklistItem[] }>("/v1/blocklist"),
+        apiFetch<{ keys: ApiKeyItem[] }>("/v1/keys"),
+        apiFetch<{ webhooks: WebhookItem[] }>("/v1/webhooks")
+      ]);
+      if (bl.status === "fulfilled") setBlocklist(bl.value.items);
+      if (ks.status === "fulfilled") setKeys(ks.value.keys);
+      if (wh.status === "fulfilled") setHooks(wh.value.webhooks);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setStoredToken(null);
+        setHasToken(false);
+      } else {
+        setStatus(err instanceof Error ? err.message : "Could not load dashboard data.");
+      }
     }
   }
 

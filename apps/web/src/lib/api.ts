@@ -26,6 +26,16 @@ export function setStoredToken(token: string | null) {
   notifyAuthChanged();
 }
 
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getStoredToken();
   const headers = new Headers(init.headers);
@@ -43,7 +53,10 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error((data as { error?: string }).error ?? `Request failed (${res.status})`);
+    throw new ApiError(
+      res.status,
+      (data as { error?: string }).error ?? `Request failed (${res.status})`
+    );
   }
   return data as T;
 }

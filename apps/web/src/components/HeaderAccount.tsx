@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, LogOut, User } from "lucide-react";
-import { apiFetch, getStoredToken, notifyAuthChanged, setStoredToken } from "@/lib/api";
+import { ApiError, apiFetch, getStoredToken, notifyAuthChanged, setStoredToken } from "@/lib/api";
 
 interface AccountInfo {
   phoneE164: string | null;
@@ -61,10 +61,10 @@ export function HeaderAccount() {
           });
         }
       } catch (err) {
-        if (err instanceof Error && /401|Authentication required/i.test(err.message)) {
+        if (err instanceof ApiError && err.status === 401) {
           setStoredToken(null);
+          if (active) setAccount(null);
         }
-        if (active) setAccount(null);
       }
     }
 
