@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from "react-native";
+import { Linking, View, Text, TextInput, Pressable, ScrollView, StyleSheet } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { OtpInput } from "../../components/OtpInput";
 import { useTheme } from "../../theme";
@@ -8,7 +8,8 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://truthcall.vercel.app
 const TOKEN_KEY = "truthcall_token";
 
 interface MeResponse {
-  phoneE164: string;
+  phoneE164: string | null;
+  email?: string | null;
   profile: {
     displayName: string | null;
     isBusiness: boolean;
@@ -70,7 +71,33 @@ export default function ProfileScreen() {
         }
       })
       .catch(() => {});
+
+    async function handleIncomingUrl(url: string | null) {
+      if (!url) return;
+      const match = url.match(/[?&]token=([^&]+)/);
+      if (match?.[1]) {
+        const jwt = decodeURIComponent(match[1]);
+        await SecureStore.setItemAsync(TOKEN_KEY, jwt).catch(() => {});
+        setToken(jwt);
+        setAuthStatus("Signed in with Google!");
+        void loadProfile(jwt);
+      }
+    }
+
+    void Linking.getInitialURL().then(handleIncomingUrl);
+    const sub = Linking.addEventListener("url", (event) => {
+      void handleIncomingUrl(event.url);
+    });
+    return () => sub.remove();
   }, []);
+
+  async function handleGoogleSignIn() {
+    setAuthStatus(null);
+    const webBase = API_URL.replace(/\/api\/?$/, "");
+    await Linking.openURL(`${webBase}/login?redirect=mobile`).catch(() => {
+      setAuthStatus("Could not open browser for Google Sign-In.");
+    });
+  }
 
   async function handleRequestOtp() {
     setAuthStatus(null);
@@ -192,7 +219,26 @@ export default function ProfileScreen() {
         >
           <Text style={[styles.heading, { color: theme.text }]}>Sign in to TruthCall</Text>
           <Text style={[styles.body, { color: theme.textSecondary }]}>
-            Verify your number via Phone SMS or Email OTP to claim your Caller ID and submit community reports.
+            Continue with Google or verify via Email OTP to claim your Caller ID and submit community reports.
+          </Text>
+
+          <Pressable
+            onPress={() => void handleGoogleSignIn()}
+            style={[
+              styles.primaryBtn,
+              {
+                backgroundColor: theme.surfaceCard,
+                borderWidth: 1,
+                borderColor: theme.border,
+                borderRadius: theme.controlRadius
+              }
+            ]}
+          >
+            <Text style={[styles.primaryBtnText, { color: theme.text }]}>Continue with Google</Text>
+          </Pressable>
+
+          <Text style={[styles.body, { color: theme.textMuted, textAlign: "center", fontSize: 12 }]}>
+            — or verify with OTP —
           </Text>
 
           {step === "request" ? (
@@ -380,10 +426,10 @@ export default function ProfileScreen() {
           <View style={styles.rowBetween}>
             <View>
               <Text style={[styles.heading, { color: theme.text }]}>
-                {me?.profile?.displayName || me?.phoneE164 || "Signed In"}
+                {me?.profile?.displayName || me?.phoneE164 || me?.email || "Signed In"}
               </Text>
               <Text style={[styles.statusText, { color: theme.textMuted }]}>
-                {me?.phoneE164 ?? phone}
+                {me?.phoneE164 ?? me?.email ?? phone}
               </Text>
             </View>
             <Pressable

@@ -19,8 +19,24 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  function completeLogin(token: string) {
+    setStoredToken(token);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("redirect") === "mobile") {
+      window.location.href = `truthcall://auth?token=${encodeURIComponent(token)}`;
+      return;
+    }
+    router.push("/dashboard");
+  }
+
   useEffect(() => {
-    if (getStoredToken()) {
+    const existing = getStoredToken();
+    if (existing) {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("redirect") === "mobile") {
+        window.location.href = `truthcall://auth?token=${encodeURIComponent(existing)}`;
+        return;
+      }
       router.replace("/dashboard");
     }
   }, [router]);
@@ -42,8 +58,7 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify({ idToken })
       });
-      setStoredToken(res.token);
-      router.push("/dashboard");
+      completeLogin(res.token);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Google Sign-In failed");
     } finally {
@@ -81,8 +96,7 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify({ phone, code: finalCode })
       });
-      setStoredToken(res.token);
-      router.push("/dashboard");
+      completeLogin(res.token);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Verification failed");
     } finally {

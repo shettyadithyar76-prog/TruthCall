@@ -46,12 +46,12 @@ const DARK_TOKENS: MobileThemeTokens = {
   text: "#faf8f9",
   textSecondary: "#e5e5e4",
   textMuted: "#d6d6d5",
-  accent: "#16161a",
+  accent: "#c8303a",
   accentText: "#fcfcfd",
   spam: "#c8303a",
   safe: "#22c55e",
-  cardRadius: 0,
-  controlRadius: 0
+  cardRadius: 16,
+  controlRadius: 9999
 };
 
 const STORAGE_KEY = "truthcall_theme";
