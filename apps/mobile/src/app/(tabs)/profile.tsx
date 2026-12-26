@@ -603,9 +603,9 @@ export default function ProfileScreen() {
           }
         ]}
       >
-        <Text style={[styles.heading, { color: theme.text }]}>iOS CallKit Directory</Text>
+        <Text style={[styles.heading, { color: theme.text }]}>iOS CallKit Directory (Scaffolded)</Text>
         <Text style={[styles.body, { color: theme.textSecondary }]}>
-          Enable TruthCall under Settings → Phone → Call Blocking & Identification to sync community spam blocks.
+          iOS CallKit directory blocking is not yet enabled in prebuilt binaries. The Swift Call Directory handler is scaffolded for a future Xcode extension target and App Group sync bridge.
         </Text>
       </View>
     </ScrollView>

@@ -73,7 +73,7 @@ const FAQS = [
   },
   {
     q: "How does authentication work without paid SMS?",
-    a: "You can sign in using Email OTP (via Resend or self-hosted FreeResend) or Phone SMS OTP (console mode in dev, Twilio in production)."
+    a: "You can sign in using Email OTP (via Resend or self-hosted FreeResend) or Phone SMS OTP (console mode in dev, Android SMS Gateway (sms-gate.app) in production)."
   },
   {
     q: "Can I self-host TruthCall on my own server?",

@@ -19,6 +19,8 @@ export interface DeviceSmsEntry {
 interface TruthCallDeviceNative {
   getRecentCalls(limit: number): Promise<DeviceCallEntry[]>;
   getRecentSms(limit: number): Promise<DeviceSmsEntry[]>;
+  syncBlocklist?(numbers: string[]): Promise<boolean>;
+  setBlockedNumber?(number: string, blocked: boolean): Promise<boolean>;
 }
 
 const nativeDevice = NativeModules.TruthCallDevice as TruthCallDeviceNative | undefined;
@@ -59,4 +61,14 @@ export async function readRecentCalls(limit = 30): Promise<DeviceCallEntry[]> {
 export async function readRecentSms(limit = 30): Promise<DeviceSmsEntry[]> {
   if (!nativeDevice) return [];
   return nativeDevice.getRecentSms(limit);
+}
+
+export async function syncNativeBlocklist(e164Numbers: string[]): Promise<void> {
+  if (Platform.OS !== "android" || !nativeDevice?.syncBlocklist) return;
+  await nativeDevice.syncBlocklist(e164Numbers);
+}
+
+export async function setNativeBlockedNumber(e164Number: string, blocked: boolean): Promise<void> {
+  if (Platform.OS !== "android" || !nativeDevice?.setBlockedNumber) return;
+  await nativeDevice.setBlockedNumber(e164Number, blocked);
 }

@@ -589,7 +589,7 @@ export function HomeLight(props: TruthCallHomeProps) {
             <div className="space-y-2">
               <h3 className="font-display text-lg font-medium text-[var(--tc-ink)]">iOS (CallKit)</h3>
               <p className="text-sm text-[var(--tc-ink-2)]">
-                Call Blocking & Identification directory extension synced on demand.
+                Call Blocking &amp; Identification directory extension is scaffolded in TruthCallDirectoryHandler.swift and awaiting Xcode extension target wiring.
               </p>
             </div>
             <div className="space-y-3 font-display">
@@ -612,7 +612,7 @@ export function HomeLight(props: TruthCallHomeProps) {
             <div className="space-y-2">
               <h3 className="font-display text-lg font-medium text-[var(--tc-ink)]">Self-Hosted (Docker)</h3>
               <p className="text-sm text-[var(--tc-ink-2)]">
-                Deploy API, Web, PostgreSQL, and Redis on your own infrastructure.
+                Deploy API, Web, and PostgreSQL on your own infrastructure.
               </p>
             </div>
             <div className="space-y-3 font-display">

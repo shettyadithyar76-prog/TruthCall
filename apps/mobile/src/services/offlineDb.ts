@@ -1,4 +1,5 @@
 import * as SQLite from "expo-sqlite";
+import { normalizePhoneNumber } from "@truthcall/shared";
 
 export interface OfflineSpamRecord {
   phoneE164: string;
@@ -13,6 +14,28 @@ export interface SmsFilterRule {
 }
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+let upsertQueue: Promise<void> = Promise.resolve();
+
+function enqueueUpsert<T>(task: () => Promise<T>): Promise<T> {
+  const run = upsertQueue.then(task, task);
+  upsertQueue = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run;
+}
+
+function normalizeOfflinePhoneKey(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  const parsed = normalizePhoneNumber(trimmed);
+  if (parsed) return parsed.e164;
+  const digits = trimmed.replace(/\D/g, "");
+  if (trimmed.startsWith("+") && digits.length >= 4) {
+    return `+${digits}`;
+  }
+  return trimmed;
+}
 
 export async function getOfflineDb(): Promise<SQLite.SQLiteDatabase> {
   if (!dbPromise) {
@@ -30,21 +53,48 @@ export async function getOfflineDb(): Promise<SQLite.SQLiteDatabase> {
           is_regex INTEGER NOT NULL DEFAULT 0
         );
       `);
+      await syncOfflineBlocklistToNative(db);
       return db;
-    })();
+    })().catch((err) => {
+      dbPromise = null;
+      throw err;
+    });
   }
   return dbPromise;
 }
 
+export async function listAllOfflineSpamNumbers(db?: SQLite.SQLiteDatabase): Promise<string[]> {
+  const targetDb = db ?? (await getOfflineDb());
+  const rows = await targetDb.getAllAsync<{ phone_e164: string }>(
+    "SELECT phone_e164 FROM offline_spam WHERE spam_score > 0"
+  );
+  return rows.map((r) => r.phone_e164);
+}
+
+export async function syncOfflineBlocklistToNative(db?: SQLite.SQLiteDatabase): Promise<void> {
+  try {
+    const numbers = await listAllOfflineSpamNumbers(db);
+    const { syncNativeBlocklist } = await import("./deviceHistory");
+    await syncNativeBlocklist(numbers);
+  } catch {
+    // Native SharedPreferences sync is skipped in non-React-Native environments
+  }
+}
+
 export async function upsertOfflineSpamBatch(items: OfflineSpamRecord[]): Promise<void> {
-  const db = await getOfflineDb();
-  await db.withTransactionAsync(async () => {
-    for (const item of items) {
-      await db.runAsync(
-        "INSERT OR REPLACE INTO offline_spam (phone_e164, spam_score, top_category) VALUES (?, ?, ?)",
-        [item.phoneE164, item.spamScore, item.topCategory]
-      );
-    }
+  return enqueueUpsert(async () => {
+    const db = await getOfflineDb();
+    await db.withTransactionAsync(async () => {
+      for (const item of items) {
+        const normalizedPhone = normalizeOfflinePhoneKey(item.phoneE164);
+        if (!normalizedPhone) continue;
+        await db.runAsync(
+          "INSERT OR REPLACE INTO offline_spam (phone_e164, spam_score, top_category) VALUES (?, ?, ?)",
+          [normalizedPhone, item.spamScore, item.topCategory]
+        );
+      }
+    });
+    await syncOfflineBlocklistToNative(db);
   });
 }
 

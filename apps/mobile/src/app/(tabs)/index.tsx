@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
-import type { LookupResponse } from "@truthcall/shared";
+import { normalizePhoneNumber, type LookupResponse } from "@truthcall/shared";
 import {
   isDeviceHistorySupported,
   readRecentCalls,
@@ -48,8 +48,12 @@ export default function LookupScreen() {
       const unknowns: string[] = [];
 
       for (const c of calls) {
-        if (offlineSet.has(c.number)) {
-          map[c.number] = { name: c.cachedName, spamScore: offlineSet.get(c.number) ?? 0 };
+        const normalized = normalizePhoneNumber(c.number, country)?.e164;
+        const matchedScore =
+          offlineSet.get(c.number) ??
+          (normalized ? offlineSet.get(normalized) : undefined);
+        if (matchedScore !== undefined) {
+          map[c.number] = { name: c.cachedName, spamScore: matchedScore };
         } else if (!unknowns.includes(c.number)) {
           unknowns.push(c.number);
         }
@@ -93,10 +97,22 @@ export default function LookupScreen() {
   }
 
   async function blockCallNumber(num: string) {
-    await upsertOfflineSpamBatch([{ phoneE164: num, spamScore: 100, topCategory: "scam" }]);
+    const parsed = normalizePhoneNumber(num, country);
+    const trimmed = num.trim();
+    const digits = trimmed.replace(/\D/g, "");
+    const canonical =
+      parsed?.e164 ??
+      (trimmed.startsWith("+") && digits.length >= 4
+        ? `+${digits}`
+        : digits || trimmed);
+    if (!canonical) return;
+    await upsertOfflineSpamBatch([{ phoneE164: canonical, spamScore: 100, topCategory: "scam" }]);
     setCallMatches((prev) => ({
       ...prev,
-      [num]: { name: prev[num]?.name ?? null, spamScore: 100 }
+      [num]: { name: prev[num]?.name ?? null, spamScore: 100 },
+      ...(canonical !== num
+        ? { [canonical]: { name: prev[canonical]?.name ?? prev[num]?.name ?? null, spamScore: 100 } }
+        : {})
     }));
   }
 

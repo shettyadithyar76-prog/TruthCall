@@ -8,8 +8,12 @@ const {
 } = require("@expo/config-plugins");
 
 /**
- * Expo Config Plugin that registers Android's CallScreeningService and copies
- * the native Kotlin/Swift caller ID handlers during `expo prebuild`.
+ * Expo Config Plugin that registers Android's CallScreeningService,
+ * TruthCallSmsReceiver, and TruthCallDevice native modules, and copies the
+ * native Kotlin caller ID handlers during `expo prebuild`.
+ *
+ * Note: iOS Call Directory (`native/ios/TruthCallDirectoryHandler.swift`) is
+ * currently a scaffold and is not wired into an Xcode extension target here.
  */
 module.exports = function withCallerId(config) {
   config = withAndroidManifest(config, (mod) => {

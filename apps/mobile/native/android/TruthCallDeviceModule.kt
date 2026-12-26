@@ -1,5 +1,6 @@
 package org.truthcall.app
 
+import android.content.Context
 import android.provider.CallLog
 import android.provider.Telephony
 import com.facebook.react.bridge.Arguments
@@ -7,6 +8,7 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.bridge.ReadableArray
 
 /**
  * Native bridge exposing on-device CallLog and SMS Inbox reads to TruthCall JS.
@@ -115,6 +117,60 @@ class TruthCallDeviceModule(private val reactContext: ReactApplicationContext) :
       promise.reject("E_PERMISSION", "READ_SMS permission denied", e)
     } catch (e: Exception) {
       promise.reject("E_SMS_INBOX", e.message ?: "Failed to read SMS inbox", e)
+    }
+  }
+
+  @ReactMethod
+  fun syncBlocklist(numbers: ReadableArray, promise: Promise) {
+    try {
+      val prefs = reactContext.getSharedPreferences(
+        TruthCallScreeningService.PREFS_NAME,
+        Context.MODE_PRIVATE
+      )
+      val editor = prefs.edit()
+      editor.clear()
+      editor.putBoolean(TruthCallScreeningService.PREFS_SYNCED_KEY, true)
+      for (i in 0 until numbers.size()) {
+        val raw = numbers.getString(i) ?: continue
+        val normalized = TruthCallScreeningService.normalizePhoneKey(raw) ?: continue
+        editor.putBoolean(normalized, true)
+      }
+      if (editor.commit()) {
+        promise.resolve(true)
+      } else {
+        promise.reject("E_SYNC_COMMIT", "Failed to commit blocklist to SharedPreferences")
+      }
+    } catch (e: Exception) {
+      promise.reject("E_BLOCKLIST_SYNC", e.message ?: "Failed to sync blocklist", e)
+    }
+  }
+
+  @ReactMethod
+  fun setBlockedNumber(number: String, blocked: Boolean, promise: Promise) {
+    try {
+      val normalized = TruthCallScreeningService.normalizePhoneKey(number)
+      if (normalized == null) {
+        promise.reject("E_INVALID_NUMBER", "Invalid phone number")
+        return
+      }
+      val prefs = reactContext.getSharedPreferences(
+        TruthCallScreeningService.PREFS_NAME,
+        Context.MODE_PRIVATE
+      )
+      val editor = prefs.edit()
+      editor.putBoolean(TruthCallScreeningService.PREFS_SYNCED_KEY, true)
+      if (blocked) {
+        editor.putBoolean(normalized, true)
+      } else {
+        editor.remove(normalized)
+      }
+      if (editor.commit()) {
+        promise.resolve(true)
+      } else {
+        promise.reject("E_SYNC_COMMIT", "Failed to update blocked number in SharedPreferences")
+      }
+    } catch (e: Exception) {
+      promise.reject("E_BLOCKLIST_UPDATE", e.message ?: "Failed to update blocked number", e)
     }
   }
 }

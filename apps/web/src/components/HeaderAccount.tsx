@@ -99,9 +99,9 @@ export function HeaderAccount() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="tc-btn inline-flex items-center gap-2 rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] py-1 pl-1.5 pr-3 text-xs font-semibold text-[var(--tc-ink)] hover:border-[#0087FF] transition-colors"
+        className="tc-btn inline-flex items-center gap-2 rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] py-1 pl-1.5 pr-3 text-xs font-semibold text-[var(--tc-ink)] hover:border-[var(--tc-accent)] transition-colors"
       >
-        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0087FF] text-[11px] font-bold text-white">
+        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--tc-accent)] text-[11px] font-bold text-[var(--tc-accent-ink)]">
           {initials ?? <User className="h-3.5 w-3.5" />}
         </span>
         <span className="max-w-[120px] truncate">{label}</span>

@@ -14,6 +14,8 @@
   --tc-ink-muted: #515151;
   --tc-accent: #0e7a5f;
   --tc-accent-ink: #fcfcfd;
+  --tc-spam: #c8303a;
+  --tc-safe: #0e7a5f;
 }
 
 html.dark {
@@ -28,6 +30,8 @@ html.dark {
   --tc-ink-muted: #d6d6d5;
   --tc-accent: #c8303a;
   --tc-accent-ink: #fcfcfd;
+  --tc-spam: #c8303a;
+  --tc-safe: #22c55e;
 }
 
 body {

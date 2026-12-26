@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, AppState, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { ThemeProvider, useTheme } from "../../theme";
@@ -19,6 +19,7 @@ function HamburgerIcon({ color }: { color: string }) {
 function HeaderSignInButton() {
   const { theme } = useTheme();
   const router = useRouter();
+  const pathname = usePathname();
   const [label, setLabel] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,11 +51,17 @@ function HeaderSignInButton() {
     }
     void sync();
     const timer = setInterval(() => void sync(), 5000);
+    const appStateSub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        void sync();
+      }
+    });
     return () => {
       active = false;
       clearInterval(timer);
+      appStateSub.remove();
     };
-  }, []);
+  }, [pathname]);
 
   return (
     <Pressable
@@ -260,34 +267,11 @@ function TabGlyph({ label, focused, color }: { label: string; focused: boolean; 
 
 function TabsShell() {
   const { theme } = useTheme();
-  const router = useRouter();
-  const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [hasToken, setHasToken] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    async function check() {
-      const token = await SecureStore.getItemAsync("truthcall_token").catch(() => null);
-      if (!active) return;
-      setHasToken(Boolean(token));
-      if (!token && pathname !== "/profile" && pathname !== "/(tabs)/profile") {
-        router.replace("/(tabs)/profile");
-      }
-    }
-    void check();
-    const timer = setInterval(() => void check(), 1500);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [pathname, router]);
-
-  const isSignedIn = hasToken === true;
 
   return (
     <>
-      {isSignedIn && <DrawerMenu visible={drawerOpen} onClose={() => setDrawerOpen(false)} />}
+      <DrawerMenu visible={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <Tabs
         screenOptions={{
           headerStyle: {
@@ -297,27 +281,24 @@ function TabsShell() {
           },
           headerTintColor: theme.text,
           headerTitleStyle: { fontWeight: "600" },
-          headerLeft: () =>
-            isSignedIn ? (
-              <Pressable
-                onPress={() => setDrawerOpen(true)}
-                style={{ marginLeft: 16, padding: 6 }}
-                accessibilityLabel="Open navigation menu"
-              >
-                <HamburgerIcon color={theme.text} />
-              </Pressable>
-            ) : null,
-          headerRight: () => (isSignedIn ? <HeaderSignInButton /> : null),
-          tabBarStyle: isSignedIn
-            ? {
-                backgroundColor: theme.surface,
-                borderTopColor: theme.border,
-                borderTopWidth: 1,
-                height: 58,
-                paddingBottom: 6,
-                paddingTop: 6
-              }
-            : { display: "none" },
+          headerLeft: () => (
+            <Pressable
+              onPress={() => setDrawerOpen(true)}
+              style={{ marginLeft: 16, padding: 6 }}
+              accessibilityLabel="Open navigation menu"
+            >
+              <HamburgerIcon color={theme.text} />
+            </Pressable>
+          ),
+          headerRight: () => <HeaderSignInButton />,
+          tabBarStyle: {
+            backgroundColor: theme.surface,
+            borderTopColor: theme.border,
+            borderTopWidth: 1,
+            height: 58,
+            paddingBottom: 6,
+            paddingTop: 6
+          },
           tabBarActiveTintColor: theme.mode === "light" ? theme.accent : theme.text,
           tabBarInactiveTintColor: theme.textMuted
         }}

@@ -215,7 +215,7 @@ export default function DashboardPage() {
         </p>
         <Link
           href="/login"
-          className="tc-btn tc-sharp mt-5 inline-block rounded-full bg-[#0e7a5f] dark:bg-[#16161a] dark:border dark:border-[#222325] px-6 py-2.5 text-sm font-medium text-[#fcfcfd] hover:opacity-90 transition-opacity"
+          className="tc-btn tc-sharp mt-5 inline-block rounded-full bg-[var(--tc-accent)] px-6 py-2.5 text-sm font-medium text-[var(--tc-accent-ink)] hover:opacity-90 transition-opacity"
         >
           Go to Login
         </Link>
@@ -242,7 +242,7 @@ export default function DashboardPage() {
       </div>
 
       {status && (
-        <div className="rounded-xl border border-[#0087FF]/25 bg-[#0087FF]/12 px-4 py-2.5 text-sm font-medium text-[#0087FF] dark:text-[#38bdf8]">
+        <div className="rounded-xl border border-[var(--tc-accent)]/25 bg-[var(--tc-accent)]/12 px-4 py-2.5 text-sm font-medium text-[var(--tc-accent)]">
           {status}
         </div>
       )}
@@ -251,7 +251,7 @@ export default function DashboardPage() {
         <form onSubmit={saveProfile} className="tc-card p-6 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0087FF]/12 text-sm font-bold text-[#0087FF] dark:text-[#38bdf8]">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--tc-accent)]/12 text-sm font-bold text-[var(--tc-accent)]">
                 {displayName.trim() ? (
                   displayName
                     .trim()
@@ -277,7 +277,7 @@ export default function DashboardPage() {
                 <EyeOff className="h-3.5 w-3.5" /> Unlisted
               </span>
             ) : (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#0087FF]/12 px-2.5 py-1 text-xs font-semibold text-[#0087FF] dark:text-[#38bdf8]">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--tc-accent)]/12 px-2.5 py-1 text-xs font-semibold text-[var(--tc-accent)]">
                 <BadgeCheck className="h-3.5 w-3.5" /> Verified
               </span>
             )}
@@ -288,7 +288,7 @@ export default function DashboardPage() {
               value={linkPhone}
               onChange={(e) => setLinkPhone(e.target.value)}
               placeholder="Link your phone number (e.g. +91 98765 43210)"
-              className="tabular-nums w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2.5 text-sm text-[var(--tc-ink)] focus:border-[#0087FF] focus:outline-none"
+              className="tabular-nums w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2.5 text-sm text-[var(--tc-ink)] focus:border-[var(--tc-accent)] focus:outline-none"
               required
             />
           )}
@@ -297,7 +297,7 @@ export default function DashboardPage() {
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Public display name"
-            className="w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2.5 text-sm text-[var(--tc-ink)] focus:border-[#0087FF] focus:outline-none"
+            className="w-full rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2.5 text-sm text-[var(--tc-ink)] focus:border-[var(--tc-accent)] focus:outline-none"
             required
           />
           <label className="flex items-center gap-2 text-sm text-[var(--tc-ink-2)]">
@@ -322,7 +322,7 @@ export default function DashboardPage() {
               type="submit"
               loading={savingProfile}
               loadingLabel="Saving..."
-              className="tc-btn flex-1 rounded-xl bg-[#0087FF] py-2.5 text-sm font-semibold text-white hover:bg-[#0070D6] disabled:opacity-60"
+              className="tc-btn flex-1 rounded-xl bg-[var(--tc-accent)] py-2.5 text-sm font-semibold text-[var(--tc-accent-ink)] hover:opacity-90 disabled:opacity-60"
             >
               Save Profile
             </ProgressButton>
@@ -344,12 +344,12 @@ export default function DashboardPage() {
               value={newBlockPhone}
               onChange={(e) => setNewBlockPhone(e.target.value)}
               placeholder="+1 800 555 0199"
-              className="tabular-nums flex-1 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-sm text-[var(--tc-ink)] focus:border-[#0087FF] focus:outline-none"
+              className="tabular-nums flex-1 rounded-xl border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-sm text-[var(--tc-ink)] focus:border-[var(--tc-accent)] focus:outline-none"
               required
             />
             <button
               type="submit"
-              className="tc-btn rounded-xl bg-[#0d253d] dark:bg-[#0087FF] px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+              className="tc-btn rounded-xl bg-[var(--tc-accent)] px-4 py-2 text-sm font-semibold text-[var(--tc-accent-ink)] hover:opacity-90"
             >
               Block
             </button>
@@ -380,7 +380,7 @@ export default function DashboardPage() {
       <div className="grid gap-6 md:grid-cols-2">
         <div className="tc-card p-6 space-y-4">
           <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--tc-ink)]">
-            <KeyRound className="h-4 w-4 text-[#0087FF]" /> API Keys
+            <KeyRound className="h-4 w-4 text-[var(--tc-accent)]" /> API Keys
           </h2>
           <form onSubmit={createKey} className="flex gap-2">
             <input
@@ -393,7 +393,7 @@ export default function DashboardPage() {
             />
             <button
               type="submit"
-              className="tc-btn rounded-xl bg-[#0087FF] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0070D6]"
+              className="tc-btn rounded-xl bg-[var(--tc-accent)] px-4 py-2 text-sm font-semibold text-[var(--tc-accent-ink)] hover:opacity-90"
             >
               Create
             </button>
@@ -434,7 +434,7 @@ export default function DashboardPage() {
 
         <div className="tc-card p-6 space-y-4">
           <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--tc-ink)]">
-            <Webhook className="h-4 w-4 text-[#0087FF]" /> Webhooks
+            <Webhook className="h-4 w-4 text-[var(--tc-accent)]" /> Webhooks
           </h2>
           <form onSubmit={createWebhook} className="flex gap-2">
             <input
@@ -447,7 +447,7 @@ export default function DashboardPage() {
             />
             <button
               type="submit"
-              className="tc-btn rounded-xl bg-[#0087FF] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0070D6]"
+              className="tc-btn rounded-xl bg-[var(--tc-accent)] px-4 py-2 text-sm font-semibold text-[var(--tc-accent-ink)] hover:opacity-90"
             >
               Add
             </button>

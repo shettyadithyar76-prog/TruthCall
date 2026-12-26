@@ -27,6 +27,7 @@ export default function BlocklistScreen() {
     }).start();
     try {
       const res = await fetch(`${API_URL}/v1/sync/blocklist?minScore=1`);
+      if (!res.ok) throw new Error("Sync failed");
       const data = (await res.json()) as { items: OfflineSpamRecord[] };
       await upsertOfflineSpamBatch(data.items ?? []);
       const refreshed = await listOfflineSpam();
