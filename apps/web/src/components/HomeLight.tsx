@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Ban,
   Building2,
+  Download,
   EyeOff,
   Flag,
   MessageSquareWarning,
@@ -12,6 +13,7 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  Smartphone,
   Terminal
 } from "lucide-react";
 import type { LookupResponse, SmsAnalysisResult, SpamCategory } from "@truthcall/shared";
@@ -563,10 +565,18 @@ export function HomeLight(props: TruthCallHomeProps) {
 
         <div className="grid gap-4 md:grid-cols-3">
           <div className="rounded-[16px] border border-[var(--tc-border)] bg-[var(--tc-surface)] p-6 flex flex-col justify-between gap-5">
-            <div className="space-y-2">
-              <h3 className="font-display text-lg font-medium text-[var(--tc-ink)]">Android (Expo / APK)</h3>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-lg font-medium text-[var(--tc-ink)]">Android (Expo / APK)</h3>
+                <span className="font-display rounded-full border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--tc-ink-muted)] tabular-nums">
+                  v0.1.0
+                </span>
+              </div>
               <p className="text-sm text-[var(--tc-ink-2)]">
-                Offline SQLite blocklist + CallScreeningService caller identification.
+                Offline SQLite blocklist, CallScreeningService caller ID, call log lookup, and on-device SMS alerts.
+              </p>
+              <p className="font-display text-[11px] text-[var(--tc-ink-muted)] tabular-nums">
+                ~61 MB · Android 8.0+ · Signed release APK
               </p>
             </div>
             <div className="space-y-3 font-display">
@@ -574,14 +584,18 @@ export function HomeLight(props: TruthCallHomeProps) {
                 href="https://github.com/shettyadithyar76-prog/TruthCall/releases/latest/download/TruthCall.apk"
                 target="_blank"
                 rel="noreferrer"
-                className="tc-btn inline-flex w-full items-center justify-center rounded-full bg-[var(--tc-accent)] px-4 py-2.5 text-xs font-medium text-[var(--tc-accent-ink)] hover:opacity-90"
+                className="tc-btn inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--tc-accent)] px-4 py-2.5 text-xs font-medium text-[var(--tc-accent-ink)] hover:opacity-90"
               >
+                <Download className="h-3.5 w-3.5" />
                 Download APK
               </a>
-              <code className="flex items-center gap-1.5 rounded-[16px] border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-2 text-[10px] text-[var(--tc-ink-2)] whitespace-nowrap overflow-x-auto">
-                <Terminal className="h-3.5 w-3.5 shrink-0 text-[var(--tc-accent)]" />
-                pnpm --filter @truthcall/mobile android
-              </code>
+              <div className="flex items-center justify-between gap-1.5 rounded-[16px] border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] px-3 py-1.5">
+                <code className="flex items-center gap-1.5 text-[10px] text-[var(--tc-ink-2)] whitespace-nowrap overflow-x-auto">
+                  <Terminal className="h-3.5 w-3.5 shrink-0 text-[var(--tc-accent)]" />
+                  pnpm --filter @truthcall/mobile android
+                </code>
+                <CopyButton value="pnpm --filter @truthcall/mobile android" label="Android command" />
+              </div>
             </div>
           </div>
 
@@ -627,6 +641,47 @@ export function HomeLight(props: TruthCallHomeProps) {
                 docker compose up -d
               </code>
             </div>
+          </div>
+        </div>
+
+        {/* 3-Step Android Install Guide */}
+        <div className="rounded-[16px] border border-[var(--tc-border)] bg-[var(--tc-surface)] p-6 space-y-4">
+          <div className="flex items-center gap-2 font-display">
+            <Smartphone className="h-4 w-4 text-[var(--tc-accent)]" />
+            <h3 className="text-sm font-semibold text-[var(--tc-ink)]">Android Installation Guide</h3>
+            <span className="text-xs text-[var(--tc-ink-muted)]">· 3 quick steps</span>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[
+              {
+                step: "1",
+                title: "Download APK",
+                desc: "Tap Download APK above to save the latest TruthCall.apk from GitHub Releases."
+              },
+              {
+                step: "2",
+                title: "Allow unknown apps",
+                desc: "Open the downloaded file and allow installation from your browser when prompted."
+              },
+              {
+                step: "3",
+                title: "Enable Caller ID",
+                desc: "Open Settings → Apps → Default apps → Caller ID & spam and select TruthCall."
+              }
+            ].map((s) => (
+              <div
+                key={s.step}
+                className="rounded-[12px] border border-[var(--tc-border)] bg-[var(--tc-surface-soft)] p-4 space-y-1.5"
+              >
+                <div className="flex items-center gap-2 font-display">
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--tc-accent)] text-[11px] font-semibold text-[var(--tc-accent-ink)] tabular-nums">
+                    {s.step}
+                  </span>
+                  <p className="text-xs font-semibold text-[var(--tc-ink)]">{s.title}</p>
+                </div>
+                <p className="text-xs leading-relaxed text-[var(--tc-ink-muted)]">{s.desc}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
